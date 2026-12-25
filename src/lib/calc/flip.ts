@@ -180,7 +180,8 @@ function requestedLoan(size: LoanSize, price: number, rehab: number, arv: number
 
 /**
  * Turns each loan's terms into dollars. The purchase loan and rehab loan stay separate, because the
- * rehab money does not arrive at closing. When the ARV cap applies, the purchase loan is cut first.
+ * rehab money does not arrive at closing. When the ARV cap applies, the purchase loan is filled first
+ * up to its own uncapped limit, and rehab gets whatever is left under the cap.
  */
 export function sizeLoans(input: FlipInput): (AgreedLoan & Pick<LoanResult, "limitedBy">)[] {
   const arv = positive(input.arv);
@@ -197,11 +198,11 @@ export function sizeLoans(input: FlipInput): (AgreedLoan & Pick<LoanResult, "lim
     let limitedBy: LoanResult["limitedBy"] = null;
 
     if (terms.maxPctOfArv !== null && terms.maxPctOfArv !== undefined) {
-      const over = purchaseLoan + rehabLoan - arv * positive(terms.maxPctOfArv);
-      if (over > 0) {
-        const fromPurchase = Math.min(over, purchaseLoan);
-        purchaseLoan -= fromPurchase;
-        rehabLoan = Math.max(0, rehabLoan - (over - fromPurchase));
+      const maxLoan = arv * positive(terms.maxPctOfArv);
+      if (purchaseLoan + rehabLoan > maxLoan) {
+        // Fill purchase first up to its uncapped limit; rehab gets what remains under the cap.
+        purchaseLoan = Math.min(purchaseLoan, maxLoan);
+        rehabLoan = Math.min(rehabLoan, Math.max(0, maxLoan - purchaseLoan));
         limitedBy = "arvCap";
       }
     }
