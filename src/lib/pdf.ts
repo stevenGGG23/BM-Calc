@@ -2,6 +2,9 @@ import { jsPDF } from "jspdf";
 import { brand, disclaimer } from "@/config/brand";
 import type { Deal, Numbers } from "./deal";
 import { formatDay, formatMoney, formatPercent, plainNumber } from "./format";
+import { blue, gray, ink, line, navy, soft } from "./pdf-colors";
+import { drawMap, mapHeight } from "./pdf-map";
+import { levelColors, type Rating } from "./rating";
 import {
   afterClosingTable,
   buyingTable,
@@ -35,14 +38,8 @@ const BOTTOM = PAGE.height - 62;
 const BAR = 18;
 const LINE = 10.5;
 const ROW_PADDING = 4.5;
-const VALUE_COLUMN = 74;
-
-const navy = brand.colors.navy;
-const blue = "#1F4E79";
-const ink = "#1D2733";
-const gray = "#55616E";
-const line = "#D3DCE5";
-const soft = "#F0F4F8";
+/** How wide each column of values is. A table with three of them has less room for each. */
+const valueColumn = (count: number) => (count > 2 ? 63 : 74);
 
 /** The built-in PDF fonts cover English and Western European letters. Anything else would print as noise. */
 export function printable(text: string): string {
@@ -80,11 +77,12 @@ class Report {
     return rows.map((row) => {
       const bold = row.kind === "total";
       const single = !columns;
-      const values = row.values.map((value) => this.wrap(value, single ? width * 0.5 : VALUE_COLUMN, 8.5, bold));
+      const column = valueColumn(row.values.length);
+      const values = row.values.map((value) => this.wrap(value, single ? width * 0.5 : column, 8.5, bold));
       this.font(8.5, ink, bold);
       const valueWidth = single
         ? Math.max(0, ...values.flat().map((text) => this.doc.getTextWidth(text)))
-        : VALUE_COLUMN * row.values.length;
+        : column * row.values.length;
       const labelWidth = width - valueWidth - 26 - (row.color ? 12 : 0);
       const label = this.wrap(row.label, labelWidth, 8.5, bold);
       const detail = this.wrap(row.detail ?? "", labelWidth, 7.5);
@@ -93,15 +91,29 @@ class Report {
     });
   }
 
+  private titleBar(title: string, x: number, top: number, width: number, total?: string) {
+    this.doc.setFillColor(blue).rect(x, top, width, BAR, "F");
+    this.font(9, "#FFFFFF", true);
+    this.doc.text(printable(title), x + 8, top + 12.2);
+    if (total) this.doc.text(total, x + width - 8, top + 12.2, { align: "right" });
+  }
+
+  /** A word on its own color, such as "Good" on green. `right` is where the text ends. */
+  private pill(text: string, { level }: Pick<Rating, "level">, right: number, baseline: number, size: number) {
+    const { doc } = this;
+    this.font(size, ink, true);
+    const width = doc.getTextWidth(text);
+    doc.setFillColor(levelColors[level].tint).roundedRect(right - width - 14, baseline - size, width + 19, size + 3.5, 5, 5, "F");
+    doc.setFillColor(levelColors[level].strong).circle(right - width - 7, baseline - size * 0.36, 2.2, "F");
+    doc.text(text, right, baseline, { align: "right" });
+  }
+
   private drawTable(table: Table, rows: MeasuredRow[], x: number, top: number, width: number): number {
     const { doc } = this;
-    doc.setFillColor(blue).rect(x, top, width, BAR, "F");
-    this.font(9, "#FFFFFF", true);
-    doc.text(printable(table.title), x + 8, top + 12.2);
-    if (table.total) doc.text(table.total, x + width - 8, top + 12.2, { align: "right" });
+    this.titleBar(table.title, x, top, width, table.total);
 
     let y = top + BAR;
-    const valueX = (i: number, count: number) => x + width - 8 - (count - 1 - i) * VALUE_COLUMN;
+    const valueX = (i: number, count: number) => x + width - 8 - (count - 1 - i) * valueColumn(count);
     if (table.columns) {
       this.font(7.5, gray, true);
       table.columns.forEach((name, i) => {
@@ -126,6 +138,7 @@ class Report {
       this.font(7.5, gray);
       detail.forEach((text, i) => doc.text(text, textX, textTop + label.length * LINE + i * LINE * 0.9 - 1));
       values.forEach((lines, i) => {
+        if (row.level && i === values.length - 1) return this.pill(lines.join(" "), { level: row.level }, valueX(i, values.length), textTop, 8);
         const loss = row.loss && lines[0]?.startsWith("-");
         this.font(8.5, loss ? "#A3221B" : bold ? navy : ink, bold);
         lines.forEach((text, j) => doc.text(text, valueX(i, values.length), textTop + j * LINE, { align: "right" }));
@@ -153,7 +166,8 @@ class Report {
   add(table: Table, across = false) {
     if (table.rows.length === 0) return;
     const width = across ? FULL : HALF;
-    const extra = BAR + (table.columns ? 14 : 0) + (table.note ? 40 : 0);
+    const note = this.wrap(table.note ?? "", width - 4, 7.5).length;
+    const extra = BAR + (table.columns ? 14 : 0) + (note > 0 ? 6 + note * 9 : 0);
     const rows = this.measure(table, width);
     const height = extra + rows.reduce((sum, row) => sum + row.height, 0);
 
@@ -180,7 +194,7 @@ class Report {
   }
 
   /** The navy band, the name of the house and the headline figures. */
-  addTop(title: string, facts: string, logo: Uint8Array | null, figures: [string, string][]) {
+  addTop(title: string, facts: string, logo: Uint8Array | null, figures: [string, string][], rating: Rating | null) {
     const { doc } = this;
     doc.setFillColor(navy).rect(0, 0, PAGE.width, 78, "F");
     if (logo) doc.addImage(logo, "PNG", MARGIN, 21, 170, 36);
@@ -207,9 +221,14 @@ class Report {
     const width = (FULL - 8 * (figures.length - 1)) / figures.length;
     figures.forEach(([label, value], i) => {
       const x = MARGIN + i * (width + 8);
-      doc.setFillColor(soft).setDrawColor(line).setLineWidth(0.75).rect(x, y, width, 44, "FD");
+      // The first figure is the profit. Its ring is green, orange or red, like the one on screen.
+      const rated = i === 0 && rating;
+      if (rated) doc.setDrawColor(levelColors[rated.level].strong).setLineWidth(2.5);
+      else doc.setDrawColor(line).setLineWidth(0.75);
+      doc.setFillColor(soft).rect(x, y, width, 44, "FD");
       this.font(8, gray);
       doc.text(printable(label), x + 9, y + 15);
+      if (rated) this.pill(rated.words, rated, x + width - 9, y + 14.5, 7);
       this.font(15, navy, true);
       doc.text(value, x + 9, y + 34);
     });
@@ -230,6 +249,17 @@ class Report {
     this.font(8, gray);
     this.doc.text("Where the sale price goes. Each color matches a line in the first table.", MARGIN, y + 23);
     this.filled = [y + 36, y + 36];
+  }
+
+  /** The whole flip as boxes and arrows, across the page. */
+  addMap(numbers: Numbers) {
+    const height = BAR + mapHeight(numbers);
+    if (Math.max(...this.filled) + height > BOTTOM) this.newPage();
+    const top = Math.max(...this.filled);
+    this.titleBar("Map of the whole flip", MARGIN, top, FULL);
+    drawMap(this.doc, numbers, MARGIN, top + BAR, FULL);
+    this.doc.setDrawColor(line).setLineWidth(0.75).rect(MARGIN, top, FULL, height);
+    this.filled = [top + height + 14, top + height + 14];
   }
 
   addText(title: string, text: string) {
@@ -285,7 +315,7 @@ export function buildReport(deal: Deal, numbers: Numbers, logo: Uint8Array | nul
     result.months > 0 && `${plainNumber(result.months)} months`,
   ];
   report.doc.setProperties({ title: printable(title), author: brand.name, creator: brand.name });
-  report.addTop(title, facts.filter(Boolean).join("   "), logo, headlines(numbers));
+  report.addTop(title, facts.filter(Boolean).join("   "), logo, headlines(numbers), numbers.rating);
 
   // Parts with nothing in them yet are left out, so a report made halfway is still worth reading.
   if (ready) report.addSaleBar(numbers);
@@ -295,7 +325,9 @@ export function buildReport(deal: Deal, numbers: Numbers, logo: Uint8Array | nul
     report.add(closingTable(numbers));
     report.add(afterClosingTable(numbers));
   }
+  if (result.arv > 0) report.add(offersTable(numbers));
   if (result.arv > 0) report.add(maxOfferTable(numbers));
+  if (ready) report.addMap(numbers);
   if (ready) report.add(whatIfTable(numbers));
   if (result.purchasePrice > 0) {
     report.add(financingTable(numbers));
@@ -303,7 +335,6 @@ export function buildReport(deal: Deal, numbers: Numbers, logo: Uint8Array | nul
     report.add(buyingTable(deal, numbers));
   }
   if (ready) report.add(sellingTable(deal, numbers));
-  if (result.arv > 0) report.add(offersTable(numbers));
   report.add(propertyTable(deal));
   if (rehab.total > 0) {
     report.add({ ...rehabTable(deal, numbers), title: "Rehab estimate" });

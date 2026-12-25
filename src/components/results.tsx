@@ -6,32 +6,47 @@ import type { TermId } from "@/config/terms";
 import { positive } from "@/lib/calc";
 import type { Deal, Numbers } from "@/lib/deal";
 import { costChecks } from "@/lib/deal";
-import { formatPercent } from "@/lib/format";
+import { formatMoney, formatPercent } from "@/lib/format";
+import type { Rating } from "@/lib/rating";
 import { saleShares, type Table } from "@/lib/tables";
 import { InfoTip } from "./info-tip";
 
-/** The one number a calculator is about. `note` says what it is measured against, never a verdict. */
+/** The one number a calculator is about, with a green, orange or red ring for how good the whole flip is. */
 export function AnswerCard({
   label,
   term,
   value,
   loss,
+  rating,
+  profit,
   note,
 }: {
   label: string;
   term: TermId;
   value: string;
   loss?: boolean;
+  rating: Rating | null;
+  /** Said next to the rating on calculators where the big number is something else. */
+  profit?: number;
   note: ReactNode;
 }) {
   return (
-    <div className="answer on-navy">
+    <div className={rating ? `answer on-navy is-${rating.level}` : "answer on-navy"}>
       <p className="answer-label">
         <ChartNoAxesColumn aria-hidden size={20} />
         {label}
         <InfoTip term={term} />
       </p>
       <p className={loss ? "answer-value is-loss" : "answer-value"}>{value}</p>
+      {rating && (
+        <p className={profit === undefined ? "answer-rating is-alone" : "answer-rating"}>
+          <span className={`rating is-${rating.level}`}>{rating.words}</span>
+          <span>
+            {profit !== undefined && `${formatMoney(Math.abs(profit))} ${Math.round(profit) < 0 ? "loss" : "profit"} `}
+            <InfoTip term="rating" />
+          </span>
+        </p>
+      )}
       <p className="answer-note">{note}</p>
     </div>
   );
@@ -63,9 +78,10 @@ export function Tiles({ tiles }: { tiles: Tile[] }) {
 }
 
 function TableBody({ table: { title, columns, rows, note } }: { table: Table }) {
+  const layout = [columns && "has-columns", rows.some(({ level }) => level) && "has-rating"];
   return (
     <>
-      <table className={columns ? "statement has-columns" : "statement"}>
+      <table className={["statement", ...layout].filter(Boolean).join(" ")}>
         <caption className="visually-hidden">{title}</caption>
         {columns && (
           <thead>
@@ -79,7 +95,7 @@ function TableBody({ table: { title, columns, rows, note } }: { table: Table }) 
           </thead>
         )}
         <tbody>
-          {rows.map(({ label, term, detail, values, kind, loss, color }) => (
+          {rows.map(({ label, term, detail, values, kind, loss, level, color }) => (
             <tr key={label} className={kind === "total" ? "is-total" : undefined}>
               <th scope="row">
                 {color && <span className="swatch" style={{ background: color }} aria-hidden />}
@@ -89,7 +105,7 @@ function TableBody({ table: { title, columns, rows, note } }: { table: Table }) 
               </th>
               {values.map((value, i) => (
                 <td key={i} className={loss && value.startsWith("-") ? "is-loss" : undefined}>
-                  {value}
+                  {level && i === values.length - 1 ? <span className={`rating is-${level}`}>{value}</span> : value}
                 </td>
               ))}
             </tr>

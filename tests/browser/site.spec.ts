@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { answer, open, pages, tryExample } from "./helpers";
+import { answer, example, open, pages, tryExample } from "./helpers";
 
 test("no console errors on any page", async ({ page }) => {
   const errors: string[] = [];
@@ -77,13 +77,13 @@ test.describe("with no signal", () => {
     await context.setOffline(true);
 
     await page.reload();
-    await expect(answer(page)).toHaveText("$44,170");
+    await expect(answer(page)).toHaveText(example.profit);
     await page.getByRole("navigation", { name: "Calculators" }).getByRole("link", { name: /Rehab/ }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Rehab estimator");
     await page.goto("/cash-to-close");
-    await expect(answer(page)).toHaveText("$49,040");
+    await expect(answer(page)).toHaveText(example.cashToClose);
     const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download PDF" }).click()]);
-    expect(download.suggestedFilename()).toBe("house-flip-report.pdf");
+    expect(download.suggestedFilename()).toBe("house-flip-report-100-example-street-nashville-tn.pdf");
     await page.goto("/never-seen-before");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Flip calculator");
   });

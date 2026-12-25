@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { answer, open, openEverything, pages, tryExample, typeHugeDeal } from "./helpers";
+import { answer, example, open, openEverything, pages, tryExample, typeHugeDeal } from "./helpers";
 
 /** Phones, a phone on its side, iPads both ways up, laptops and a big desktop screen. */
 const sizes = [
@@ -27,7 +27,7 @@ function findLayoutProblems() {
     }
   }
 
-  const texts = [...document.querySelectorAll("h1, h2, p, label, dt, dd, th, td, .field-box, .field-notes, .default-note, .table-title, .table-total, .button, .category-tabs button, .switcher a, .contact-list a")]
+  const texts = [...document.querySelectorAll("h1, h2, p, label, dt, dd, th, td, .rating, .field-box, .field-notes, .default-note, .table-title, .table-total, .button, .category-tabs button, .switcher a, .contact-list a")]
     .filter((element) => visible(element) && element.getBoundingClientRect().height > 0)
     .map((element) => ({ element, box: element.getBoundingClientRect() }));
   texts.forEach(({ element, box }, i) => {
@@ -45,24 +45,31 @@ function findLayoutProblems() {
   return problems;
 }
 
-for (const path of pages) {
-  test(`${path} fits every screen, even with a long address and prices in the millions`, async ({ page }, { project }) => {
-    test.skip(project.name === "android", "The laptop project covers the same browser engine.");
-    const huge = "tests a huge deal";
-    await open(page);
-    await typeHugeDeal(page);
-    if (path !== "/") await open(page, path);
-    for (const fill of ["", huge]) {
-      if (!fill) await page.getByRole("button", { name: "Start over" }).click();
-      else await page.getByRole("button", { name: "Undo" }).click();
-      await openEverything(page);
-      for (const [width, height] of sizes) {
-        await page.setViewportSize({ width, height });
-        expect(await page.evaluate(findLayoutProblems), `${width} by ${height} ${fill}`).toEqual([]);
-      }
-    }
-  });
+test.describe("at every size", () => {
+  // Layout is the same at any pixel density. A desktop-sized page at a phone's triple density takes gigabytes of memory.
+  test.use({ deviceScaleFactor: 1 });
 
+  for (const path of pages) {
+    test(`${path} fits every screen, even with a long address and prices in the millions`, async ({ page }, { project }) => {
+      test.skip(project.name === "android", "The laptop project covers the same browser engine.");
+      const huge = "tests a huge deal";
+      await open(page);
+      await typeHugeDeal(page);
+      if (path !== "/") await open(page, path);
+      for (const fill of ["", huge]) {
+        if (!fill) await page.getByRole("button", { name: "Start over" }).click();
+        else await page.getByRole("button", { name: "Undo" }).click();
+        await openEverything(page);
+        for (const [width, height] of sizes) {
+          await page.setViewportSize({ width, height });
+          expect(await page.evaluate(findLayoutProblems), `${width} by ${height} ${fill}`).toEqual([]);
+        }
+      }
+    });
+  }
+});
+
+for (const path of pages) {
   test(`${path} passes the automated accessibility checks`, async ({ page }) => {
     const check = async () => {
       const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]).analyze();
@@ -87,7 +94,7 @@ test("the results bar never covers the field in use", async ({ page }, { project
     await page.setViewportSize({ width: 390, height: 700 });
   }
   await expect(bar).toBeVisible();
-  await expect(bar).toContainText("$44,170");
+  await expect(bar).toContainText(example.profit);
   for (const id of ["feePerDraw", "warranty", "otherSelling", "targetReturn"]) {
     if (project.name !== "laptop") {
       // Phones have no room to spare once the keyboard is up, so the bar goes away.
@@ -145,7 +152,7 @@ test("works from the keyboard alone", async ({ page }, { project }) => {
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Try an example" })).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(answer(page)).toHaveText("$44,170");
+  await expect(answer(page)).toHaveText(example.profit);
   const reached: { name: string; outlined: boolean }[] = [];
   for (let i = 0; i < 130; i++) {
     await page.keyboard.press("Tab");

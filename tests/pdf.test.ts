@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { dealNumbers, type Deal } from "@/lib/deal";
 import { buildReport, printable, reportName } from "@/lib/pdf";
 import { exampleDeal, newDeal } from "@/lib/saved-deal";
+import { spreadsheetHouse } from "./fixtures";
 
 const logo = new Uint8Array(readFileSync("public/logo/logo-horizontal-white.png"));
 
@@ -17,20 +18,44 @@ function pages(deal: Deal): string[] {
 
 describe("the PDF report", () => {
   it("has the numbers from all three calculators", () => {
-    const deal: Deal = { ...exampleDeal(), address: "12 Oak St", sqft: 1_500, rehabFrom: "list", rehabItems: { roof: 12_500, cabinets: 14_000 }, notes: "Corner lot.\nNew roof." };
+    const deal: Deal = { ...spreadsheetHouse, address: "12 Oak St", sqft: 1_500, rehabFrom: "list", rehabItems: { roof: 12_500, cabinets: 14_000 }, notes: "Corner lot.\nNew roof." };
     const text = pages(deal).join("\n");
     for (const part of [
       "12 Oak St", "Purchase and deal analysis", "Returns and key numbers", "Cash at closing", "Cash after closing", "Max offer for a 15% return",
-      "If things go wrong", "Financing detail", "Holding costs detail", "Buying costs detail", "Selling costs detail", "Offer guide",
+      "If things go wrong", "Financing detail", "Holding costs detail", "Buying costs detail", "Selling costs detail", "Offer suggestions", "Map of the whole flip",
       "Property and project", "Rehab estimate", "Rehab: kitchen", "Cabinets", "$14,000", "Description and notes", "Corner lot.", "How each number is worked out",
       "Bishoy 615-336-9846", "Mark 615-554-1033", "Estimates only.",
     ]) expect(text, part).toContain(part);
   });
 
   it("shows the headline figures", () => {
-    const [first, ...rest] = pages(exampleDeal());
-    for (const figure of ["$44,170", "7.0%", "$111,080", "$290,000"]) expect(first).toContain(figure);
+    const [first, ...rest] = pages(spreadsheetHouse);
+    for (const figure of ["$44,170", "Not worth it yet", "7.0%", "$111,080", "$290,000"]) expect(first).toContain(figure);
     expect(first).toContain(`Page 1 of ${rest.length + 1}`);
+  });
+
+  it("rates six offers, and says how", () => {
+    const [first] = pages(exampleDeal());
+    for (const part of ["Offer suggestions", "70%", "$201,900", "$65,483", "Great", "Very good", "75%", "$221,350", "Fair", "a 15% return"]) expect(first).toContain(part);
+  });
+
+  it("draws a map of every flip, with only the boxes that apply", () => {
+    /** The words in the map, from its title to the table after it. */
+    const map = (change: Partial<Deal>) => pages({ ...exampleDeal(), ...change }).join("\n").split("Map of the whole flip")[1].split("If things go wrong")[0];
+    const usual = map({});
+    for (const part of [
+      "The lender puts in", "$254,900", "You put in", "$47,582", "1. Buy the house", "2. Fix it up", "3. Hold it 5 months", "4. Sell it", "$389,000",
+      "Selling costs", "$24,340", "Loan paid back", "Your cash back", "Net profit", "$62,178", "Good deal, 19.0% return",
+    ]) expect(usual, part).toContain(part);
+
+    const allCash = map({ loanBasis: "none" });
+    expect(allCash).not.toMatch(/lender|Loan paid back|Interest|Draw fees/);
+    expect(allCash).toContain("Net profit");
+
+    const loss = map({ arv: 300_000 });
+    expect(loss).toContain("Net loss");
+    expect(loss).toContain("part of your cash does not come back");
+    expect(map({ arv: 120_000, maxPctOfArv: null })).toContain("You also owe");
   });
 
   it("works halfway through, and never shows NaN or Infinity", () => {
@@ -44,7 +69,7 @@ describe("the PDF report", () => {
 
   it("splits long notes over pages instead of running off the paper", () => {
     const notes = Array.from({ length: 90 }, (_, i) => `Note ${i + 1}`).join("\n").slice(0, 2_000);
-    const text = pages({ ...exampleDeal(), notes });
+    const text = pages({ ...spreadsheetHouse, notes });
     expect(text.length).toBeGreaterThan(3);
     expect(text.join("\n")).toContain("Note 90");
   });

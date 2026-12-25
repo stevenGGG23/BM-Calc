@@ -10,7 +10,7 @@ import { AnswerCard, ResultTable, Tiles } from "./results";
 
 export function CashCalculator() {
   const { deal, numbers } = useDeal();
-  const { result } = numbers;
+  const { result, rating } = numbers;
   const priced = result.purchasePrice > 0;
   const show = (value: number) => formatMoney(priced ? value : 0);
   const monthlyInterest = result.months > 0 ? result.interest / result.months : 0;
@@ -30,6 +30,8 @@ export function CashCalculator() {
             label="Cash to close"
             term="cashToClose"
             value={show(result.cashAtClosing)}
+            rating={rating}
+            profit={result.profit}
             note={
               priced ? (
                 <>

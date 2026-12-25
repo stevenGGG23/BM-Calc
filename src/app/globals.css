@@ -10,6 +10,13 @@
   --soft: #f1f4f7;
   --tint: #e4eef6;
   --loss: #a3221b;
+  /* The verdict on a flip. The PDF uses the same ones, from src/lib/rating.ts. */
+  --good: #16a34a;
+  --good-tint: #d3f3dd;
+  --okay: #f08a00;
+  --okay-tint: #ffe3bf;
+  --poor: #dc2626;
+  --poor-tint: #ffdad6;
   --band: linear-gradient(120deg, #1c6089, #1d4a78 45%, #1c3666);
 
   --radius: 12px;

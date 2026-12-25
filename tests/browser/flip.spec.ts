@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
-import { answer, field, open, switchTo, tryExample } from "./helpers";
+import { answer, example, field, open, switchTo, tryExample } from "./helpers";
 
 async function downloadPdf(page: Page) {
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download PDF" }).click()]);
@@ -29,7 +29,7 @@ test("a whole flip: type it in, switch calculators, refresh, reopen, download", 
   ];
   for (const [label, value] of rest) await field(page, label).fill(value);
   await expect(answer(page)).toHaveText("$44,170");
-  await expect(page.getByRole("region", { name: "Results" })).toContainText("7.0% return on total cost");
+  await expect(page.getByRole("region", { name: "Results" })).toContainText("7.0% return, your target is 15%");
 
   await switchTo(page, /Cash to close/);
   await expect(answer(page)).toHaveText("$49,040");
@@ -83,14 +83,39 @@ test("undo, start over and the max offer button", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Undo" })).toBeHidden();
   await tryExample(page);
   await page.getByRole("button", { name: "Use the max offer as my price" }).click();
-  await expect(field(page, "Purchase price")).toHaveValue("290,000");
+  await expect(field(page, "Purchase price")).toHaveValue(example.maxOffer);
   await page.getByRole("button", { name: "Undo" }).click();
-  await expect(field(page, "Purchase price")).toHaveValue("330,000");
+  await expect(field(page, "Purchase price")).toHaveValue(example.price);
   await page.getByRole("button", { name: "Start over" }).click();
   await expect(field(page, "After repair value (ARV)")).toHaveValue("");
   await expect(answer(page)).toHaveText("$0");
   await page.getByRole("button", { name: "Undo" }).click();
-  await expect(answer(page)).toHaveText("$44,170");
+  await expect(answer(page)).toHaveText(example.profit);
+});
+
+test("the main box is green, orange or red on every calculator", async ({ page }, { project }) => {
+  await open(page);
+  const box = page.locator(".answer");
+  await expect(box).toHaveClass("answer on-navy");
+  await tryExample(page);
+  for (const [price, level, words, color] of [
+    [example.price, "good", "Good deal", "rgb(22, 163, 74)"],
+    ["226,000", "okay", "Okay deal", "rgb(240, 138, 0)"],
+    ["252,000", "poor", "Not worth it yet", "rgb(220, 38, 38)"],
+    ["330,000", "poor", "Loses money", "rgb(220, 38, 38)"],
+  ]) {
+    await switchTo(page, /Flip/);
+    await field(page, "Purchase price").fill(price);
+    for (const [tab, title] of [[/Flip/, "Flip calculator"], [/Rehab/, "Rehab estimator"], [/Cash/, "Cash to close calculator"]] as const) {
+      await switchTo(page, tab);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
+      await expect(box, `${title} at ${price}`).toHaveClass(`answer on-navy is-${level}`);
+      await expect(box).toContainText(words);
+      await expect(box).toHaveCSS("border-top-color", color);
+      await expect(box).toHaveCSS("box-shadow", /26px 5px/);
+      if (project.name !== "laptop") await expect(page.locator(".results-bar")).toHaveCSS("border-top-color", color);
+    }
+  }
 });
 
 test("odd things people type never break the page", async ({ page }) => {

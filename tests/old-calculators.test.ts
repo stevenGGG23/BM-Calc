@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { dealNumbers, type Deal, type Num } from "@/lib/deal";
-import { exampleDeal, newDeal } from "@/lib/saved-deal";
+import { newDeal } from "@/lib/saved-deal";
+import { spreadsheetHouse } from "./fixtures";
 
 /**
  * The partners' two old calculators, compared line by line with this one.
@@ -83,7 +84,7 @@ const everyCell: Partial<Deal> = {
 
 describe("the spreadsheet", () => {
   it("gives the figures on its sample house", () => {
-    const deal = exampleDeal();
+    const deal = spreadsheetHouse;
     const old = spreadsheet(deal, 100);
     near(old.profit, 51_387.1);
     near(old.committedCapital, 72_272.9);
@@ -96,8 +97,8 @@ describe("the spreadsheet", () => {
   });
 
   it("is corrected to 44,170 once the points are right", () => {
-    expectSame(exampleDeal(), spreadsheet(exampleDeal(), 1));
-    near(dealNumbers(exampleDeal()).result.profit, 44_170);
+    expectSame(spreadsheetHouse, spreadsheet(spreadsheetHouse, 1));
+    near(dealNumbers(spreadsheetHouse).result.profit, 44_170);
   });
 
   it.each([
@@ -105,7 +106,7 @@ describe("the spreadsheet", () => {
     ["arv", 0.5],
     ["purchasePrice", 0.8],
   ] as const)("matches with every cell filled in and the loan based on %s", (loanBasis, loanPct) => {
-    const deal: Deal = { ...exampleDeal(), ...everyCell, loanBasis, loanPct };
+    const deal: Deal = { ...spreadsheetHouse, ...everyCell, loanBasis, loanPct };
     expectSame(smallPoints(deal), spreadsheet(deal, 100));
     expectSame(deal, spreadsheet(deal, 1));
   });

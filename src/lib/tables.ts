@@ -2,6 +2,7 @@ import type { TermId } from "@/config/terms";
 import { calcFlip, positive, type FlipResult } from "./calc";
 import { extraLoanBasis, targetText, type Deal, type Numbers } from "./deal";
 import { formatDay, formatMoney, formatPercent, formatRate, parseDay, plainNumber, plural } from "./format";
+import { rateOffer, type Level } from "./rating";
 
 /**
  * Every table of results, as plain data. The calculators show these on screen and the PDF prints the same
@@ -15,6 +16,8 @@ export interface TableRow {
   detail?: string;
   kind?: "total";
   loss?: boolean;
+  /** Colors the last value, which is a word such as "Good". */
+  level?: Level;
   /** Matches a row to its piece of the bar above the table. */
   color?: string;
 }
@@ -163,20 +166,26 @@ export function maxOfferTable({ result, target, maxOffer, atMaxOffer }: Numbers)
   };
 }
 
-export function offersTable({ input, result }: Numbers): Table {
+export function offersTable({ input, result, target }: Numbers): Table {
   return {
-    title: "Offer guide",
+    title: "Offer suggestions",
     term: "offers",
-    columns: ["Percent of ARV", "Offer", "Net profit"],
+    columns: ["% of ARV", "Offer", "Net profit", "Rating"],
     rows: [0.7, 0.71, 0.72, 0.73, 0.74, 0.75].map((share) => {
       const offer = result.arv * share - result.rehab;
-      const profit = offer > 0 ? calcFlip({ ...input, purchasePrice: offer }).profit : 0;
+      if (offer <= 0) return { label: formatRate(share), values: ["No offer", "None", ""] };
+      const atOffer = calcFlip({ ...input, purchasePrice: offer });
+      const rating = rateOffer(atOffer, target);
       return {
         label: formatRate(share),
-        values: offer > 0 ? [money(offer), money(profit)] : ["No offer", "None"],
-        loss: isLoss(profit),
+        values: [money(offer), money(atOffer.profit), rating?.words ?? ""],
+        level: rating?.level,
+        loss: isLoss(atOffer.profit),
       };
     }),
+    note: `Each offer is a percent of the ARV, minus the ${money(result.rehab)} rehab.${
+      target.value > 0 ? ` The rating compares the profit at that price with your target, a ${targetText(target)}.` : ""
+    }`,
   };
 }
 
@@ -339,11 +348,13 @@ export function propertyTable(deal: Deal): Table {
 /** How each number was worked out, in words, using the real figures. */
 export function workingTable(deal: Deal, { input, result, target, maxOffer, rehab }: Numbers): Table {
   const step = (label: string, detail: string, value: string, kind?: "total"): TableRow => ({ label, detail, values: [value], kind });
-  const add = (parts: [string, number][]) =>
-    parts
+  const add = (parts: [string, number][]) => {
+    const text = parts
       .filter(([, amount]) => amount > 0)
       .map(([name, amount]) => `${name} ${money(amount)}`)
-      .join(" + ") || "Nothing entered";
+      .join(" + ");
+    return text ? text[0].toUpperCase() + text.slice(1) : "Nothing entered";
+  };
   const rate = (value: number | null) => formatRate(positive(value));
   const months = plural(result.months, "month");
 

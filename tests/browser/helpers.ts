@@ -18,9 +18,12 @@ export const field = (page: Page, label: string): Locator => page.getByLabel(lab
 export const switchTo = (page: Page, name: RegExp) =>
   page.getByRole("navigation", { name: "Calculators" }).getByRole("link", { name }).click();
 
+/** What the example house shows. */
+export const example = { arv: "389,000", price: "205,000", maxOffer: "215,700", profit: "$62,178", cashToClose: "$29,468", rehab: "$70,400" };
+
 export async function tryExample(page: Page) {
   await page.getByRole("button", { name: "Try an example" }).click();
-  await expect(field(page, "After repair value (ARV)")).toHaveValue("675,000");
+  await expect(field(page, "After repair value (ARV)")).toHaveValue(example.arv);
 }
 
 /** The longest things people really type. */

@@ -1,4 +1,32 @@
 import { emptyFlip, emptyLoan, type FlipInput } from "@/lib/calc";
+import type { Deal } from "@/lib/deal";
+import { newDeal } from "@/lib/saved-deal";
+
+/** The sample house in the partners' spreadsheet, the way it is typed into the site. Same house as Test A. */
+export const spreadsheetHouse: Deal = {
+  ...newDeal(),
+  defaults: [],
+  arv: 675_000,
+  purchasePrice: 330_000,
+  rehabCost: 210_000,
+  months: 6,
+  taxesPerYear: 15_000,
+  insurancePerYear: 1_500,
+  gasPerMonth: 100,
+  waterPerMonth: 100,
+  loanBasis: "purchasePlusRehab",
+  loanPct: 0.9,
+  maxPctOfArv: null,
+  pointsPct: 0.015,
+  annualRate: 0.13,
+  draws: null,
+  feePerDraw: null,
+  titleFixed: 500,
+  titlePct: 0.025,
+  agentPct: 0.05,
+  concessionPct: null,
+  targetReturn: 0.15,
+};
 
 /** Test A: the spreadsheet deal. */
 export const dealA: FlipInput = {

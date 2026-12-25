@@ -8,7 +8,17 @@ Three calculators for working out a house flip, made to be used on a phone at th
 | Rehab estimator (`/rehab`) | What will the repairs cost, item by item? |
 | Cash to close (`/cash-to-close`) | How much money is needed on closing day, and how much after it? |
 
-They share one set of numbers, so nothing has to be typed twice. **Download PDF** puts the results of all three in one report.
+They share one set of numbers, so nothing has to be typed twice. **Try an example** fills in a made-up house to show how it works.
+
+The main box on each page has a colored ring that compares the flip with the target:
+
+| Ring | Meaning |
+|---|---|
+| Green | Reaches the target, which starts at a 15% return |
+| Orange | Gets at least two thirds of the way there |
+| Red | Falls short of that, or loses money |
+
+**Download PDF** puts the results of all three in one report, with six suggested offers and a map of where the money goes.
 
 There are no accounts and no database. The numbers stay in the visitor's own browser and are never sent anywhere.
 
@@ -52,6 +62,7 @@ There are no secrets or keys to set.
 | The rates a blank calculator starts with, and the example house | `src/config/defaults.ts` |
 | The repair items on the Rehab estimator | `src/config/rehab-items.ts` |
 | The words behind the "i" buttons | `src/config/terms.ts` |
+| What counts as green, orange or red | `src/lib/rating.ts`, and the "Green, orange or red" text in `src/config/terms.ts` |
 | Logo | Replace the files in `public/logo`, keep their names, then run `npm run images` to remake the browser icons and link preview |
 
 ## How it is built
@@ -64,7 +75,7 @@ src/
   components/   What is on screen
   config/       Text and settings, listed above
   lib/calc/     The math, with no page code in it
-  lib/          Shared numbers, result tables, saving, and the PDF
+  lib/          Shared numbers, ratings, result tables, saving, and the PDF
   service-worker.js   Keeps the site working with no signal
 tests/          Math, PDF and saved data
 tests/browser/  The real site in real browsers

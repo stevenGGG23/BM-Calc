@@ -6,6 +6,8 @@ const port = 3100;
 export default defineConfig({
   testDir: "tests/browser",
   fullyParallel: true,
+  /** A whole flip on a slow machine takes most of the usual 30 seconds. */
+  timeout: 60_000,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",

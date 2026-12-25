@@ -37,7 +37,7 @@ import { AnswerCard, CostChecks, ResultTable, SaleBar, Tiles } from "./results";
 
 export function FlipCalculator() {
   const { deal, numbers } = useDeal();
-  const { result, target, maxOffer, ready } = numbers;
+  const { result, target, maxOffer, ready, rating } = numbers;
   const loss = ready && Math.round(result.profit) < 0;
   const profit = ready ? formatMoney(result.profit) : "$0";
   const totalReturn = ready && result.returnOnCost !== null ? formatPercent(result.returnOnCost) : "0.0%";
@@ -61,10 +61,11 @@ export function FlipCalculator() {
             term="profit"
             value={profit}
             loss={loss}
+            rating={rating}
             note={
               ready ? (
                 <>
-                  <strong>{totalReturn}</strong> return on total cost{target.value > 0 && `, your target is ${goal}`}
+                  <strong>{totalReturn}</strong> return{target.value > 0 && `, your target is ${goal}`}
                 </>
               ) : (
                 "Add the after repair value and purchase price"

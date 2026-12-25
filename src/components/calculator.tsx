@@ -81,6 +81,7 @@ export function Calculator({
   const ready = useApp((app) => app.ready);
   const canUndo = useApp((app) => app.past.length > 0);
   const blank = useApp((app) => isBlank(app.deal));
+  const { rating } = useDeal().numbers;
 
   return (
     <div className="shell">
@@ -121,7 +122,7 @@ export function Calculator({
         </section>
       </div>
 
-      <a href="#results" className="results-bar on-navy">
+      <a href="#results" className={rating ? `results-bar on-navy is-${rating.level}` : "results-bar on-navy"}>
         {bar.map(({ label, value }) => (
           <span key={label} className="results-bar-item">
             <span>{label}</span>
@@ -131,7 +132,7 @@ export function Calculator({
         <ChevronDown aria-hidden size={22} />
         <span className="visually-hidden">See all results</span>
       </a>
-      <Announce text={bar.map(({ label, value }) => `${label} ${value}`).join(". ")} />
+      <Announce text={[...bar.map(({ label, value }) => `${label} ${value}`), ...(rating ? [rating.words] : [])].join(". ")} />
     </div>
   );
 }

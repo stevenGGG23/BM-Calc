@@ -12,6 +12,7 @@ import {
   type WhatIfResult,
 } from "./calc";
 import { addMonths, formatMoney, formatRate, parseDay } from "./format";
+import { rateFlip, type Rating } from "./rating";
 
 /** A number field. Null means it was left blank. Percents are decimals. */
 export type Num = number | null;
@@ -224,6 +225,8 @@ export interface Numbers {
   saleDate: Date | null;
   /** False until there is a price to buy at and a price to sell at. Profit means nothing before that. */
   ready: boolean;
+  /** Green, orange or red. Null until the flip is ready, or when there is no target. */
+  rating: Rating | null;
 }
 
 export function dealNumbers(deal: Deal): Numbers {
@@ -239,6 +242,7 @@ export function dealNumbers(deal: Deal): Numbers {
 
   const closing = parseDay(deal.closingDate);
   const months = Math.min(result.months, 600);
+  const ready = result.arv > 0 && result.purchasePrice > 0;
   return {
     input,
     result,
@@ -248,7 +252,8 @@ export function dealNumbers(deal: Deal): Numbers {
     atMaxOffer: maxOffer === null ? null : calcFlip({ ...input, purchasePrice: maxOffer }),
     rehab: rehabList(deal),
     saleDate: closing && months > 0 ? addMonths(closing, months) : null,
-    ready: result.arv > 0 && result.purchasePrice > 0,
+    ready,
+    rating: ready ? rateFlip(result, target) : null,
   };
 }
 

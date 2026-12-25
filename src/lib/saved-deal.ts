@@ -1,6 +1,7 @@
 import { example, startingRates } from "@/config/defaults";
 import { rehabItemIds } from "@/config/rehab-items";
 import { loanBases, type Deal, type Num } from "./deal";
+import { dayText } from "./format";
 
 /**
  * Starting numbers, and reading saved ones back safely.
@@ -81,8 +82,11 @@ export function newDeal(): Deal {
   return { ...blankDeal, ...startingRates, defaults: defaults.map(([name]) => name) };
 }
 
+/** The example house, closing a month from today. */
 export function exampleDeal(): Deal {
-  return { ...blankDeal, ...startingRates, ...example };
+  const today = new Date();
+  const closing = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 30);
+  return { ...blankDeal, ...startingRates, ...example, closingDate: dayText(closing) };
 }
 
 /** Nothing about a house has been typed in yet. */

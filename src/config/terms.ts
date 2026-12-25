@@ -111,6 +111,11 @@ export const terms = {
     meaning: "Profit compared with everything the project cost.",
     example: "At 15 percent, every $100 you spend comes back as $115.",
   },
+  rating: {
+    name: "Green, orange or red",
+    meaning: "Green means the flip reaches your target. Orange means it gets at least two thirds of the way. Red means it falls short of that, or loses money.",
+    example: "With a 15 percent target, green starts at 15 and orange at 10.",
+  },
   target: { name: "Your target", meaning: "The least you want to make for your work and your risk." },
   maxOffer: { name: "Max offer", meaning: "The highest price you can pay for the house and still reach your target." },
   cashNeeded: { name: "Cash needed", meaning: "All the money you must have yourself, because no loan covers it. Some call it out of pocket." },
@@ -122,8 +127,9 @@ export const terms = {
     meaning: "The return if you could repeat this same project back to back for a full year. Use it to compare short projects with long ones, not as money you will make.",
   },
   offers: {
-    name: "Offer guide",
-    meaning: "A quick rule of thumb: a percent of the after repair value, minus the rehab. Many flippers start at 70 percent.",
+    name: "Offer suggestions",
+    meaning:
+      "A percent of the after repair value (ARV), minus the rehab. Many flippers start at 70 percent. The rating compares what you would make at that price with your target.",
   },
   whatIf: { name: "If things go wrong", meaning: "Runs the same numbers again with bad luck added, so you can see how much room you have. The loan stays the same." },
 } satisfies Record<string, Term>;
