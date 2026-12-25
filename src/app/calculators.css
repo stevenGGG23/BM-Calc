@@ -554,7 +554,7 @@ html[data-saved] .is-waiting {
   --level-tint: var(--poor-tint);
 }
 
-/* The word is always there, because not everyone can tell the colors apart. */
+/* A word on its own color, in the offer table. */
 .rating {
   display: inline-flex;
   align-items: center;
@@ -582,10 +582,10 @@ html[data-saved] .is-waiting {
   --glow: 0 0 0 0 transparent;
   position: relative;
   overflow: hidden;
-  padding: 14px 16px 16px;
+  padding: 16px 18px 18px;
   background: var(--band) border-box;
   /* Takes its color from the rating. It keeps its place without one, so nothing moves when it appears. */
-  border: 4px solid transparent;
+  border: 2px solid transparent;
   box-shadow: var(--glow);
   border-radius: var(--radius);
   color: #fff;
@@ -611,47 +611,21 @@ html[data-saved] .is-waiting {
 }
 
 .answer:is(.is-good, .is-okay, .is-poor) {
-  --glow: 0 0 26px 5px color-mix(in srgb, var(--level) 60%, transparent);
+  --glow: 0 0 14px 1px color-mix(in srgb, var(--level) 35%, transparent);
   border-color: var(--level);
 }
 
 .answer.is-good .answer-value {
-  color: #7be495;
+  color: #a9dfbc;
+}
+
+.answer.is-okay .answer-value {
+  color: #f5bd70;
 }
 
 .answer.is-poor .answer-value,
 .answer-value.is-loss {
   color: #ffb3a7;
-}
-
-.answer-rating {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 2px 8px;
-  margin-top: 6px;
-}
-
-/* As wide as the "i" after it, so the rating itself sits in the middle. */
-.answer-rating.is-alone {
-  padding-left: 36px;
-}
-
-/* The "i" is not printed, so there is nothing to balance. */
-@media print {
-  .answer-rating.is-alone {
-    padding-left: 0;
-  }
-
-  .answer-rating.is-alone > :last-child {
-    display: none;
-  }
-}
-
-.answer-rating .rating {
-  padding: 5px 14px;
-  font-weight: 700;
 }
 
 .answer-note {
@@ -1054,7 +1028,7 @@ details[open] > .table-bar .table-arrow {
   padding: 6px max(var(--gutter), var(--safe-right)) calc(6px + var(--safe-bottom)) max(var(--gutter), var(--safe-left));
   /* Flat navy: the orange figure is small here and needs the contrast. */
   background: var(--navy);
-  border-top: 4px solid var(--level, var(--navy));
+  border-top: 2px solid var(--level, var(--navy));
   box-shadow: 0 -4px 16px rgb(22 50 79 / 22%);
   color: #fff;
   text-decoration: none;
@@ -1081,7 +1055,11 @@ details[open] > .table-bar .table-arrow {
 }
 
 .results-bar.is-good .results-bar-item:first-child strong {
-  color: #7be495;
+  color: #a9dfbc;
+}
+
+.results-bar.is-okay .results-bar-item:first-child strong {
+  color: #f5bd70;
 }
 
 .results-bar.is-poor .results-bar-item:first-child strong {

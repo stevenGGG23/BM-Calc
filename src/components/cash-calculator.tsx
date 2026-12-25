@@ -31,7 +31,6 @@ export function CashCalculator() {
             term="cashToClose"
             value={show(result.cashAtClosing)}
             rating={rating}
-            profit={result.profit}
             note={
               priced ? (
                 <>

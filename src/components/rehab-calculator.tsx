@@ -22,7 +22,7 @@ const icons: Record<RehabCategory["id"], LucideIcon> = {
 
 export function RehabCalculator() {
   const { deal, numbers } = useDeal();
-  const { rehab, rating, result } = numbers;
+  const { rehab, rating } = numbers;
   const round = useApp((app) => app.round);
   const [open, setOpen] = useState<RehabCategory["id"]>("outside");
   const category = rehabCategories.find(({ id }) => id === open) ?? rehabCategories[0];
@@ -44,7 +44,6 @@ export function RehabCalculator() {
             term="rehab"
             value={formatMoney(rehab.total)}
             rating={rating}
-            profit={result.profit}
             note={
               typedOver ? (
                 <>

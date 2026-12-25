@@ -22,7 +22,7 @@ function placeNear(button: DOMRect): CSSProperties {
  * The small "i" that explains a word in simple terms. A mouse opens it by pointing. A tap or the Enter key
  * works everywhere else, because a phone has no way to point.
  */
-export function InfoTip({ term }: { term: TermId }) {
+export function InfoTip({ term, more }: { term: TermId; /** One more thing to say after the usual explanation. */ more?: string }) {
   const { name, meaning, example } = getTerm(term);
   const id = useId();
   const wrap = useRef<HTMLSpanElement>(null);
@@ -89,6 +89,7 @@ export function InfoTip({ term }: { term: TermId }) {
               <strong>{name}</strong>
               <span>{meaning}</span>
               {example && <span>{example}</span>}
+              {more && <span>{more}</span>}
             </span>
           </span>
         )}

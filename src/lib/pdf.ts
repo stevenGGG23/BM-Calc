@@ -4,7 +4,7 @@ import type { Deal, Numbers } from "./deal";
 import { formatDay, formatMoney, formatPercent, plainNumber } from "./format";
 import { blue, gray, ink, line, navy, soft } from "./pdf-colors";
 import { drawMap, mapHeight } from "./pdf-map";
-import { levelColors, type Rating } from "./rating";
+import { levelColors, type Level, type Rating } from "./rating";
 import {
   afterClosingTable,
   buyingTable,
@@ -99,7 +99,7 @@ class Report {
   }
 
   /** A word on its own color, such as "Good" on green. `right` is where the text ends. */
-  private pill(text: string, { level }: Pick<Rating, "level">, right: number, baseline: number, size: number) {
+  private pill(text: string, level: Level, right: number, baseline: number, size: number) {
     const { doc } = this;
     this.font(size, ink, true);
     const width = doc.getTextWidth(text);
@@ -138,7 +138,7 @@ class Report {
       this.font(7.5, gray);
       detail.forEach((text, i) => doc.text(text, textX, textTop + label.length * LINE + i * LINE * 0.9 - 1));
       values.forEach((lines, i) => {
-        if (row.level && i === values.length - 1) return this.pill(lines.join(" "), { level: row.level }, valueX(i, values.length), textTop, 8);
+        if (row.level && i === values.length - 1) return this.pill(lines.join(" "), row.level, valueX(i, values.length), textTop, 8);
         const loss = row.loss && lines[0]?.startsWith("-");
         this.font(8.5, loss ? "#A3221B" : bold ? navy : ink, bold);
         lines.forEach((text, j) => doc.text(text, valueX(i, values.length), textTop + j * LINE, { align: "right" }));
@@ -222,13 +222,11 @@ class Report {
     figures.forEach(([label, value], i) => {
       const x = MARGIN + i * (width + 8);
       // The first figure is the profit. Its ring is green, orange or red, like the one on screen.
-      const rated = i === 0 && rating;
-      if (rated) doc.setDrawColor(levelColors[rated.level].strong).setLineWidth(2.5);
+      if (i === 0 && rating) doc.setDrawColor(levelColors[rating.level].strong).setLineWidth(1.75);
       else doc.setDrawColor(line).setLineWidth(0.75);
       doc.setFillColor(soft).rect(x, y, width, 44, "FD");
       this.font(8, gray);
       doc.text(printable(label), x + 9, y + 15);
-      if (rated) this.pill(rated.words, rated, x + width - 9, y + 14.5, 7);
       this.font(15, navy, true);
       doc.text(value, x + 9, y + 34);
     });

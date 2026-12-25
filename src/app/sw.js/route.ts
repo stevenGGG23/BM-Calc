@@ -14,7 +14,7 @@ async function builtFiles(): Promise<string[]> {
 
 export async function GET() {
   const source = await readFile("src/service-worker.js", "utf8");
-  const files = [...(await builtFiles()), brand.logo.horizontal, brand.logo.forPdf];
+  const files = [...(await builtFiles()), brand.logo.horizontal, brand.logo.horizontalWhite, brand.logo.forPdf];
   const script = source
     .replace("__VERSION__", siteVersion)
     .replace('["__PAGES__"]', JSON.stringify(calculators.map(({ path }) => path)))

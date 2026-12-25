@@ -10,7 +10,7 @@ Three calculators for working out a house flip, made to be used on a phone at th
 
 They share one set of numbers, so nothing has to be typed twice. **Try an example** fills in a made-up house to show how it works.
 
-The main box on each page has a colored ring that compares the flip with the target:
+The main box on each page has a thin colored ring that compares the flip with the target:
 
 | Ring | Meaning |
 |---|---|
@@ -62,7 +62,7 @@ There are no secrets or keys to set.
 | The rates a blank calculator starts with, and the example house | `src/config/defaults.ts` |
 | The repair items on the Rehab estimator | `src/config/rehab-items.ts` |
 | The words behind the "i" buttons | `src/config/terms.ts` |
-| What counts as green, orange or red | `src/lib/rating.ts`, and the "Green, orange or red" text in `src/config/terms.ts` |
+| What counts as green, orange or red | `src/lib/rating.ts`, and `ringMeaning` in `src/config/terms.ts` |
 | Logo | Replace the files in `public/logo`, keep their names, then run `npm run images` to remake the browser icons and link preview |
 
 ## How it is built

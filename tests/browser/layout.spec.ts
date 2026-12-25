@@ -27,7 +27,7 @@ function findLayoutProblems() {
     }
   }
 
-  const texts = [...document.querySelectorAll("h1, h2, p, label, dt, dd, th, td, .rating, .field-box, .field-notes, .default-note, .table-title, .table-total, .button, .category-tabs button, .switcher a, .contact-list a")]
+  const texts = [...document.querySelectorAll("h1, h2, p, label, dt, dd, th, td, .rating, .field-box, .field-notes, .default-note, .table-title, .table-total, .button, .category-tabs button, .switcher a, .site-footer a")]
     .filter((element) => visible(element) && element.getBoundingClientRect().height > 0)
     .map((element) => ({ element, box: element.getBoundingClientRect() }));
   texts.forEach(({ element, box }, i) => {

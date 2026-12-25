@@ -2,23 +2,25 @@
 
 import { ChartNoAxesColumn, ChevronDown, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import type { TermId } from "@/config/terms";
+import { ringMeaning, type TermId } from "@/config/terms";
 import { positive } from "@/lib/calc";
 import type { Deal, Numbers } from "@/lib/deal";
 import { costChecks } from "@/lib/deal";
-import { formatMoney, formatPercent } from "@/lib/format";
+import { formatPercent } from "@/lib/format";
 import type { Rating } from "@/lib/rating";
 import { saleShares, type Table } from "@/lib/tables";
 import { InfoTip } from "./info-tip";
 
-/** The one number a calculator is about, with a green, orange or red ring for how good the whole flip is. */
+/**
+ * The one number a calculator is about, with a soft green, orange or red ring for how good the whole flip
+ * is. The "i" says what the color means, and screen readers hear it, because they cannot see it.
+ */
 export function AnswerCard({
   label,
   term,
   value,
   loss,
   rating,
-  profit,
   note,
 }: {
   label: string;
@@ -26,8 +28,6 @@ export function AnswerCard({
   value: string;
   loss?: boolean;
   rating: Rating | null;
-  /** Said next to the rating on calculators where the big number is something else. */
-  profit?: number;
   note: ReactNode;
 }) {
   return (
@@ -35,18 +35,10 @@ export function AnswerCard({
       <p className="answer-label">
         <ChartNoAxesColumn aria-hidden size={20} />
         {label}
-        <InfoTip term={term} />
+        <InfoTip term={term} more={rating ? ringMeaning : undefined} />
       </p>
       <p className={loss ? "answer-value is-loss" : "answer-value"}>{value}</p>
-      {rating && (
-        <p className={profit === undefined ? "answer-rating is-alone" : "answer-rating"}>
-          <span className={`rating is-${rating.level}`}>{rating.words}</span>
-          <span>
-            {profit !== undefined && `${formatMoney(Math.abs(profit))} ${Math.round(profit) < 0 ? "loss" : "profit"} `}
-            <InfoTip term="rating" />
-          </span>
-        </p>
-      )}
+      {rating && <p className="visually-hidden">{rating.words}</p>}
       <p className="answer-note">{note}</p>
     </div>
   );

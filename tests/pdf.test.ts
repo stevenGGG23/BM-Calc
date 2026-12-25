@@ -30,7 +30,9 @@ describe("the PDF report", () => {
 
   it("shows the headline figures", () => {
     const [first, ...rest] = pages(spreadsheetHouse);
-    for (const figure of ["$44,170", "Not worth it yet", "7.0%", "$111,080", "$290,000"]) expect(first).toContain(figure);
+    for (const figure of ["$44,170", "7.0%", "$111,080", "$290,000"]) expect(first).toContain(figure);
+    // The ring around the profit is a color, never a verdict in words.
+    expect(first).not.toMatch(/not worth it|deal$/im);
     expect(first).toContain(`Page 1 of ${rest.length + 1}`);
   });
 
@@ -45,8 +47,9 @@ describe("the PDF report", () => {
     const usual = map({});
     for (const part of [
       "The lender puts in", "$254,900", "You put in", "$47,582", "1. Buy the house", "2. Fix it up", "3. Hold it 5 months", "4. Sell it", "$389,000",
-      "Selling costs", "$24,340", "Loan paid back", "Your cash back", "Net profit", "$62,178", "Good deal, 19.0% return",
+      "Selling costs", "$24,340", "Loan paid back", "Your cash back", "Net profit", "$62,178", "19.0% return",
     ]) expect(usual, part).toContain(part);
+    expect(usual).not.toMatch(/good deal/i);
 
     const allCash = map({ loanBasis: "none" });
     expect(allCash).not.toMatch(/lender|Loan paid back|Interest|Draw fees/);

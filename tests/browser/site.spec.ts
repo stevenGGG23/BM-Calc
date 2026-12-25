@@ -38,6 +38,15 @@ test.describe("checked once", () => {
     expect(titles.size).toBe(pages.length);
   });
 
+  test("the footer has the phone numbers, the social links and every calculator", async ({ page }) => {
+    await page.goto("/no-such-page");
+    const footer = page.getByRole("contentinfo");
+    const links = await footer.getByRole("link").evaluateAll((found) => found.map((link) => link.getAttribute("href")));
+    expect(links).toEqual(["tel:+16153369846", "tel:+16155541033", ...pages, "https://www.instagram.com/developmentbymb/", "https://www.tiktok.com/@developmentbymb"]);
+    await footer.getByRole("link", { name: "Cash to close" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cash to close calculator");
+  });
+
   test("icons and manifest are all there", async ({ page, request }) => {
     await page.goto("/");
     const links = await page.locator('link[rel="icon"], link[rel="apple-touch-icon"], link[rel="manifest"]').evaluateAll((found) => found.map((link) => link.getAttribute("href")!));

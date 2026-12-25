@@ -11,12 +11,12 @@
   --tint: #e4eef6;
   --loss: #a3221b;
   /* The verdict on a flip. The PDF uses the same ones, from src/lib/rating.ts. */
-  --good: #16a34a;
-  --good-tint: #d3f3dd;
-  --okay: #f08a00;
-  --okay-tint: #ffe3bf;
-  --poor: #dc2626;
-  --poor-tint: #ffdad6;
+  --good: #3f9a66;
+  --good-tint: #dcf0e3;
+  --okay: #d98a2b;
+  --okay-tint: #fbe8cd;
+  --poor: #c9524a;
+  --poor-tint: #fadfdc;
   --band: linear-gradient(120deg, #1c6089, #1d4a78 45%, #1c3666);
 
   --radius: 12px;
@@ -268,57 +268,121 @@ summary {
 
 /* ---------------------------------------------------------------- footer */
 
+/* Darker than the navy bar with the main numbers, so the two stay apart where they meet. */
 .site-footer {
-  padding-block: 28px calc(28px + var(--safe-bottom));
-  background: #fff;
-  border-top: 1px solid var(--line);
+  padding-block: 32px calc(28px + var(--safe-bottom));
+  background: #0f2438;
+  color: #fff;
 }
 
-/* Room for the bar with the main numbers, which is fixed to the bottom of the screen. */
+/* Room for that bar, which is fixed to the bottom of the screen. */
 body:has(.results-bar) .site-footer {
-  padding-bottom: calc(var(--bar-height) + var(--safe-bottom) + 28px);
+  padding-bottom: calc(var(--bar-height) + var(--safe-bottom) + 24px);
 }
 
-.site-footer img {
+.site-footer .wrap {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px 16px;
+}
+
+.footer-brand,
+.footer-call,
+.site-footer .disclaimer {
+  grid-column: 1 / -1;
+}
+
+.footer-brand img {
   width: auto;
   height: 40px;
 }
 
-.site-footer-row {
-  display: grid;
-  gap: 16px 40px;
+.footer-brand p {
+  max-width: 36ch;
+  margin-top: 12px;
 }
 
-.contact-list a {
-  display: inline-flex;
+.footer-brand p,
+.site-footer .disclaimer {
+  color: rgb(255 255 255 / 76%);
+}
+
+.site-footer h2 {
+  margin-bottom: 6px;
+  color: rgb(255 255 255 / 76%);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.site-footer a {
+  display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   min-height: 44px;
+  color: #fff;
   text-decoration: none;
 }
 
-.contact-list a:hover span {
+.site-footer a:hover {
   text-decoration: underline;
 }
 
-.nowrap {
+.site-footer a svg {
+  color: var(--orange);
+}
+
+/* The phone numbers are buttons, side by side when there is room. */
+.footer-call ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 158px), 1fr));
+  gap: 10px;
+}
+
+.footer-call a {
+  min-height: 60px;
+  padding: 8px 14px;
+  background: rgb(255 255 255 / 7%);
+  border: 1px solid rgb(255 255 255 / 18%);
+  border-radius: var(--radius);
+  line-height: 1.3;
+}
+
+.footer-call a:hover {
+  background: rgb(255 255 255 / 13%);
+  text-decoration: none;
+}
+
+.footer-call strong {
+  display: block;
   white-space: nowrap;
 }
 
 .disclaimer {
-  margin-top: 16px;
   color: var(--gray);
   font-size: 0.875rem;
 }
 
+.site-footer .disclaimer {
+  padding-top: 18px;
+  border-top: 1px solid rgb(255 255 255 / 16%);
+}
+
 @media (min-width: 640px) {
-  .site-footer-row {
-    grid-template-columns: repeat(2, auto);
-    justify-content: start;
+  .site-footer {
+    padding-top: 40px;
   }
 
-  .site-footer-row > img {
-    grid-column: 1 / -1;
+  .site-footer .wrap {
+    grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr));
+    gap: 32px 40px;
+  }
+
+  .footer-call {
+    grid-column: auto;
+  }
+
+  .footer-call ul {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -327,13 +391,12 @@ body:has(.results-bar) .site-footer {
     padding-bottom: 28px;
   }
 
-  .site-footer-row {
-    grid-template-columns: 1fr auto auto;
-    align-items: center;
-    justify-content: stretch;
+  .site-footer .wrap {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1.15fr) repeat(2, minmax(0, 0.8fr));
+    gap: 32px 56px;
   }
 
-  .site-footer-row > img {
+  .footer-brand {
     grid-column: auto;
   }
 }

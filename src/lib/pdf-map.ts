@@ -127,12 +127,11 @@ export function drawMap(doc: jsPDF, { result, rating }: Numbers, left: number, t
   // The sale price is shared out along one line, with an arrow down to everyone who gets a part of it.
   const { sellingCosts, loanPaidBack, cashBack, profit } = path.sale;
   const returned = `${formatPercent(result.returnOnCost ?? 0)} return`;
-  const verdict = loss || !rating ? returned : `${rating.words}, ${returned}`;
   const shares: [label: string, amount: number, note: string][] = [
     ["Selling costs", sellingCosts, `${plainNumber(result.sellingPct * 100)}% of the sale, plus fees`],
     ...(hasLoan ? [["Loan paid back", loanPaidBack, "Everything you borrowed"] as [string, number, string]] : []),
     ["Your cash back", cashBack, loss ? `Out of ${formatMoney(result.cashNeeded)} you put in` : "Everything you put in"],
-    [loss ? "Net loss" : "Net profit", profit, path.owedAtSale > 0 ? `You also owe ${formatMoney(path.owedAtSale)}` : verdict],
+    [loss ? "Net loss" : "Net profit", profit, path.owedAtSale > 0 ? `You also owe ${formatMoney(path.owedAtSale)}` : returned],
   ];
   const sharesTop = bottom(you) + FORK;
   const fork = bottom(you) + 11;
@@ -145,7 +144,7 @@ export function drawMap(doc: jsPDF, { result, rating }: Numbers, left: number, t
     const colors = isProfit && rating ? levelColors[rating.level] : null;
     // Dashed when none of the sale price gets there.
     arrow(middle(at), fork, middle(at), at.y, Math.round(amount) <= 0);
-    box(at, colors?.tint ?? "#FFFFFF", colors?.strong ?? arrowColor, colors ? 2.5 : 1);
+    box(at, colors?.tint ?? "#FFFFFF", colors?.strong ?? arrowColor, colors ? 1.75 : 1);
     write(label, middle(at), at.y + 14, 8.5, navy, true, "center");
     figure(amount, at, at.y + 30, navy, "center");
     write(note, middle(at), at.y + 42, 7, colors ? ink : gray, false, "center");

@@ -9,6 +9,7 @@ export const brand = {
     "Free house flip calculators. See your profit, the cash you need, the rehab cost and the most you should pay, then download it all as a PDF.",
   logo: {
     horizontal: "/logo/logo-horizontal.svg",
+    horizontalWhite: "/logo/logo-horizontal-white.svg",
     mark: "/logo/mark.svg",
     forPdf: "/logo/logo-horizontal-white.png",
   },

@@ -10,9 +10,9 @@ export interface Rating {
 
 /** For the PDF. The screen has the same ones in globals.css. */
 export const levelColors: Record<Level, { strong: string; tint: string }> = {
-  good: { strong: "#16A34A", tint: "#D3F3DD" },
-  okay: { strong: "#F08A00", tint: "#FFE3BF" },
-  poor: { strong: "#DC2626", tint: "#FFDAD6" },
+  good: { strong: "#3F9A66", tint: "#DCF0E3" },
+  okay: { strong: "#D98A2B", tint: "#FBE8CD" },
+  poor: { strong: "#C9524A", tint: "#FADFDC" },
 };
 
 /** Orange starts here: at least two thirds of the way to the target. */

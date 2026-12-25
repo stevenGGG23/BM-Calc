@@ -99,10 +99,10 @@ test("the main box is green, orange or red on every calculator", async ({ page }
   await expect(box).toHaveClass("answer on-navy");
   await tryExample(page);
   for (const [price, level, words, color] of [
-    [example.price, "good", "Good deal", "rgb(22, 163, 74)"],
-    ["226,000", "okay", "Okay deal", "rgb(240, 138, 0)"],
-    ["252,000", "poor", "Not worth it yet", "rgb(220, 38, 38)"],
-    ["330,000", "poor", "Loses money", "rgb(220, 38, 38)"],
+    [example.price, "good", "Good deal", "rgb(63, 154, 102)"],
+    ["226,000", "okay", "Okay deal", "rgb(217, 138, 43)"],
+    ["252,000", "poor", "Not worth it yet", "rgb(201, 82, 74)"],
+    ["330,000", "poor", "Loses money", "rgb(201, 82, 74)"],
   ]) {
     await switchTo(page, /Flip/);
     await field(page, "Purchase price").fill(price);
@@ -110,12 +110,15 @@ test("the main box is green, orange or red on every calculator", async ({ page }
       await switchTo(page, tab);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
       await expect(box, `${title} at ${price}`).toHaveClass(`answer on-navy is-${level}`);
-      await expect(box).toContainText(words);
+      // The color is the only sign of it on screen. The words are there for screen readers.
+      await expect(box.getByText(words, { exact: true })).toHaveClass("visually-hidden");
       await expect(box).toHaveCSS("border-top-color", color);
-      await expect(box).toHaveCSS("box-shadow", /26px 5px/);
+      await expect(box).toHaveCSS("box-shadow", /14px 1px/);
       if (project.name !== "laptop") await expect(page.locator(".results-bar")).toHaveCSS("border-top-color", color);
     }
   }
+  await box.getByRole("button", { name: /mean/ }).click();
+  await expect(page.locator(".tip-bubble")).toContainText("A green ring means the flip reaches your target.");
 });
 
 test("odd things people type never break the page", async ({ page }) => {
