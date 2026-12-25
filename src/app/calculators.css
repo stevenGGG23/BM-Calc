@@ -638,6 +638,17 @@ html[data-saved] .is-waiting {
   padding-left: 36px;
 }
 
+/* The "i" is not printed, so there is nothing to balance. */
+@media print {
+  .answer-rating.is-alone {
+    padding-left: 0;
+  }
+
+  .answer-rating.is-alone > :last-child {
+    display: none;
+  }
+}
+
 .answer-rating .rating {
   padding: 5px 14px;
   font-weight: 700;
