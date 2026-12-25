@@ -1,37 +1,121 @@
 "use client";
 
 import { ChevronDown, Download, RotateCcw, Undo2, type LucideIcon } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { isBlank } from "@/lib/saved-deal";
 import { showExample, startOver, undo, useApp, useDeal } from "@/lib/store";
 
-/** Makes one report from all three calculators. The PDF code is large, so it loads on the first press. */
+type Format = "pdf" | "xlsx" | "csv";
+
+const FORMAT_KEY = "download-format";
+
+function savedFormat(): Format {
+  try {
+    const v = localStorage.getItem(FORMAT_KEY);
+    if (v === "xlsx" || v === "csv") return v;
+  } catch {}
+  return "pdf";
+}
+
+const LABELS: Record<Format, string> = { pdf: "PDF report", xlsx: "Excel workbook (.xlsx)", csv: "Plain data (.csv)" };
+
+/** Split button: main download action on the left, format picker on the right. */
 function DownloadButton() {
   const { deal, numbers } = useDeal();
-  const [state, setState] = useState<"ready" | "working" | "blank" | "failed">("ready");
-  const download = async () => {
+  const [format, setFormat] = useState<Format>("pdf");
+  const [open, setOpen] = useState(false);
+  const [state, setState] = useState<"ready" | "working" | "failed" | "blank">("ready");
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  // Load saved preference once on mount (localStorage is not available during SSR)
+  useEffect(() => { setFormat(savedFormat()); }, []);
+
+  // Close menu on outside click or Escape
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    const onPress = (e: PointerEvent) => { if (menuRef.current && !menuRef.current.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener("keydown", onKey, true);
+    document.addEventListener("pointerdown", onPress);
+    return () => {
+      document.removeEventListener("keydown", onKey, true);
+      document.removeEventListener("pointerdown", onPress);
+    };
+  }, [open]);
+
+  const run = async (fmt: Format) => {
     if (isBlank(deal)) return setState("blank");
     setState("working");
     try {
-      const { downloadReport } = await import("@/lib/pdf");
-      await downloadReport(deal, numbers);
+      if (fmt === "pdf") {
+        const { downloadReport } = await import("@/lib/pdf");
+        await downloadReport(deal, numbers);
+      } else if (fmt === "xlsx") {
+        const { downloadExcel } = await import("@/lib/excel");
+        await downloadExcel(deal, numbers);
+      } else {
+        const { downloadCsv } = await import("@/lib/csv");
+        downloadCsv(deal, numbers);
+      }
       setState("ready");
     } catch {
       setState("failed");
     }
   };
+
+  const pick = (fmt: Format) => {
+    setFormat(fmt);
+    setOpen(false);
+    try { localStorage.setItem(FORMAT_KEY, fmt); } catch {}
+    run(fmt);
+  };
+
   const message = {
     ready: "",
-    working: "Making your PDF",
-    blank: isBlank(deal) ? "Type in some numbers first, then download the report." : "",
-    failed: "The PDF could not be made. Check your connection and try again.",
+    working: "Preparing\u2026",
+    blank: isBlank(deal) ? "Type in some numbers first, then download." : "",
+    failed: "Could not create the file. Check your connection and try again.",
   }[state];
+
+  const busy = state === "working";
+
   return (
     <>
-      <button type="button" className="button button-main" disabled={state === "working"} onClick={download}>
-        <Download aria-hidden size={18} />
-        Download PDF
-      </button>
+      <div className="split-btn" ref={menuRef}>
+        <button
+          type="button"
+          className="button button-main split-btn-main"
+          disabled={busy}
+          onClick={() => run(format)}
+          aria-label={`Download ${LABELS[format]}`}
+        >
+          <Download aria-hidden size={18} />
+          Download
+        </button>
+        <button
+          type="button"
+          className="button button-main split-btn-arrow"
+          disabled={busy}
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          aria-label="Choose download format"
+          onClick={() => setOpen((o) => !o)}
+        >
+          <ChevronDown aria-hidden size={16} />
+        </button>
+        {open && (
+          <ul className="split-btn-menu" role="listbox" aria-label="Download format">
+            {(["pdf", "xlsx", "csv"] as Format[]).map((fmt) => (
+              <li key={fmt} role="option" aria-selected={fmt === format}>
+                <button type="button" onClick={() => pick(fmt)}>
+                  {LABELS[fmt]}
+                  {fmt === "csv" && <span className="split-btn-note">No formatting. For importing into other tools.</span>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
       <p className="band-message" role="status">
         {message}
       </p>

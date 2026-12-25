@@ -13,6 +13,7 @@
     "images": "node scripts/make-images.mjs"
   },
   "dependencies": {
+    "exceljs": "^4.4.0",
     "jspdf": "^4.2.1",
     "lucide-react": "^1.96.0",
     "next": "16.5.3",
