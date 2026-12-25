@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, Download, RotateCcw, Undo2, type LucideIcon } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { isBlank } from "@/lib/saved-deal";
 import { showExample, startOver, undo, useApp, useDeal } from "@/lib/store";
 
@@ -17,31 +17,12 @@ function savedFormat(): Format {
   return "pdf";
 }
 
-const LABELS: Record<Format, string> = { pdf: "PDF report", xlsx: "Excel workbook (.xlsx)", csv: "Plain data (.csv)" };
-
-/** Split button: main download action on the left, format picker on the right. */
 function DownloadButton() {
   const { deal, numbers } = useDeal();
   const [format, setFormat] = useState<Format>("pdf");
-  const [open, setOpen] = useState(false);
   const [state, setState] = useState<"ready" | "working" | "failed" | "blank">("ready");
-  const menuRef = useRef<HTMLDivElement>(null);
 
-  // Load saved preference once on mount (localStorage is not available during SSR)
   useEffect(() => { setFormat(savedFormat()); }, []);
-
-  // Close menu on outside click or Escape
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
-    const onPress = (e: PointerEvent) => { if (menuRef.current && !menuRef.current.contains(e.target as Node)) setOpen(false); };
-    document.addEventListener("keydown", onKey, true);
-    document.addEventListener("pointerdown", onPress);
-    return () => {
-      document.removeEventListener("keydown", onKey, true);
-      document.removeEventListener("pointerdown", onPress);
-    };
-  }, [open]);
 
   const run = async (fmt: Format) => {
     if (isBlank(deal)) return setState("blank");
@@ -65,15 +46,13 @@ function DownloadButton() {
 
   const pick = (fmt: Format) => {
     setFormat(fmt);
-    setOpen(false);
     try { localStorage.setItem(FORMAT_KEY, fmt); } catch {}
-    run(fmt);
   };
 
   const message = {
     ready: "",
     working: "Preparing\u2026",
-    blank: isBlank(deal) ? "Type in some numbers first, then download." : "",
+    blank: isBlank(deal) ? "Type in some numbers first, then download the report." : "",
     failed: "Could not create the file. Check your connection and try again.",
   }[state];
 
@@ -81,40 +60,30 @@ function DownloadButton() {
 
   return (
     <>
-      <div className="split-btn" ref={menuRef}>
+      <div className="fmt-pick">
+        <div className="fmt-select-wrap">
+          <select
+            className="fmt-select"
+            value={format}
+            aria-label="Download format"
+            onChange={(e) => pick(e.target.value as Format)}
+          >
+            <option value="pdf">PDF</option>
+            <option value="xlsx">Excel</option>
+            <option value="csv">CSV</option>
+          </select>
+          <ChevronDown className="fmt-select-arrow" aria-hidden size={16} />
+        </div>
         <button
           type="button"
-          className="button button-main split-btn-main"
+          className="button button-main fmt-pick-download"
           disabled={busy}
           onClick={() => run(format)}
-          aria-label={`Download ${LABELS[format]}`}
+          aria-label={`Download as ${format.toUpperCase()}`}
         >
           <Download aria-hidden size={18} />
           Download
         </button>
-        <button
-          type="button"
-          className="button button-main split-btn-arrow"
-          disabled={busy}
-          aria-haspopup="listbox"
-          aria-expanded={open}
-          aria-label="Choose download format"
-          onClick={() => setOpen((o) => !o)}
-        >
-          <ChevronDown aria-hidden size={16} />
-        </button>
-        {open && (
-          <ul className="split-btn-menu" role="listbox" aria-label="Download format">
-            {(["pdf", "xlsx", "csv"] as Format[]).map((fmt) => (
-              <li key={fmt} role="option" aria-selected={fmt === format}>
-                <button type="button" onClick={() => pick(fmt)}>
-                  {LABELS[fmt]}
-                  {fmt === "csv" && <span className="split-btn-note">No formatting. For importing into other tools.</span>}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
       </div>
       <p className="band-message" role="status">
         {message}

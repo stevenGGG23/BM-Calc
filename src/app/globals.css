@@ -12,10 +12,10 @@
   --loss: #a3221b;
   --field-border: #7c7e84;
   /* The verdict on a flip. The PDF uses the same ones, from src/lib/rating.ts. */
-  --good: #1e6b4a;
-  --good-tint: #d4ebe0;
-  --okay: #c47d10;
-  --okay-tint: #faeacf;
+  --good: #3f9a66;
+  --good-tint: #dcf0e3;
+  --okay: #d98a2b;
+  --okay-tint: #fbe8cd;
   --poor: #c9524a;
   --poor-tint: #fadfdc;
   --band: #101012;
@@ -470,70 +470,50 @@ body:has(.results-bar) .site-footer {
   text-underline-offset: 3px;
 }
 
-/* ---------------------------------------------------------------- split download button */
+/* ---------------------------------------------------------------- format dropdown + download */
 
-.split-btn {
+.fmt-pick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.fmt-select-wrap {
   position: relative;
   display: flex;
+  align-items: center;
 }
 
-.split-btn-main {
-  border-radius: 24px 0 0 24px;
-  flex: 1 1 auto;
-}
-
-.split-btn-arrow {
-  min-width: 44px;
-  padding-inline: 10px;
-  border-left: 1px solid rgb(0 0 0 / 15%);
-  border-radius: 0 24px 24px 0;
-}
-
-.split-btn-menu {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  z-index: 100;
-  min-width: 220px;
-  margin: 0;
-  padding: 6px;
-  list-style: none;
-  background: #fff;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  box-shadow: 0 8px 24px rgb(16 16 18 / 18%);
-}
-
-.split-btn-menu li button {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  width: 100%;
+.fmt-select {
+  appearance: none;
   min-height: 44px;
-  padding: 8px 12px;
-  background: none;
-  border: 0;
-  border-radius: 8px;
+  padding: 0 36px 0 14px;
+  background: var(--soft);
+  border: 1px solid var(--field-border);
+  border-radius: 24px;
   color: var(--ink);
+  font-family: inherit;
   font-size: 0.9375rem;
   font-weight: 600;
-  text-align: left;
   cursor: pointer;
 }
 
-.split-btn-menu li button:hover {
-  background: var(--soft);
+.fmt-select:focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: 2px;
 }
 
-.split-btn-menu li[aria-selected="true"] button {
-  color: var(--navy);
-}
-
-.split-btn-note {
-  font-size: 0.8125rem;
-  font-weight: 400;
+.fmt-select-arrow {
+  position: absolute;
+  right: 12px;
+  pointer-events: none;
   color: var(--gray);
+}
+
+.fmt-pick-download {
+  flex: 1 1 auto;
+  min-height: 44px;
 }
 
 /* ---------------------------------------------------------------- messages */
