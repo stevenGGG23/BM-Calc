@@ -1,0 +1,98 @@
+/** Everything on the Rehab estimator, by part of the house. An id is what gets saved, so keep it when renaming. */
+export const rehabCategories = [
+  {
+    id: "outside",
+    label: "Outside and structure",
+    items: {
+      demolition: "Demolition",
+      foundation: "Foundation",
+      framing: "Framing",
+      roof: "Roof",
+      gutters: "Gutters",
+      siding: "Siding and trim",
+      masonry: "Brick and stone",
+      windows: "Windows",
+      outsideDoors: "Outside doors",
+      outsidePaint: "Outside paint",
+      driveway: "Driveway and concrete",
+      deck: "Deck or porch",
+      garage: "Garage",
+      fence: "Fence",
+      landscaping: "Landscaping",
+    },
+  },
+  {
+    id: "inside",
+    label: "Inside and finishes",
+    items: {
+      insulation: "Insulation",
+      drywall: "Drywall",
+      insidePaint: "Inside paint",
+      insideDoors: "Inside doors",
+      trim: "Trim and baseboards",
+      hardwood: "Hardwood floors",
+      tileFloors: "Tile floors",
+      carpet: "Carpet or vinyl",
+      stairs: "Stairs and railings",
+      closets: "Closets and shelves",
+      fireplace: "Fireplace",
+      basement: "Basement",
+    },
+  },
+  {
+    id: "kitchen",
+    label: "Kitchen",
+    items: {
+      cabinets: "Cabinets",
+      countertops: "Countertops",
+      backsplash: "Backsplash",
+      kitchenSink: "Sink and faucet",
+      appliances: "Appliances",
+      kitchenOther: "Other kitchen work",
+    },
+  },
+  {
+    id: "baths",
+    label: "Bathrooms",
+    items: {
+      tubs: "Tubs and showers",
+      vanities: "Vanities and sinks",
+      toilets: "Toilets",
+      bathTile: "Bathroom tile",
+      bathFixtures: "Mirrors and fixtures",
+      bathOther: "Other bathroom work",
+    },
+  },
+  {
+    id: "systems",
+    label: "Systems",
+    items: {
+      hvac: "Heating and air",
+      ductwork: "Ductwork",
+      electrical: "Electrical panel",
+      wiring: "Wiring and outlets",
+      lighting: "Lighting",
+      plumbing: "Plumbing",
+      waterHeater: "Water heater",
+      sewer: "Sewer or septic",
+      gasLine: "Gas line",
+    },
+  },
+  {
+    id: "extras",
+    label: "Permits and extras",
+    items: {
+      permits: "Permits",
+      plans: "Plans and engineering",
+      dumpster: "Dumpsters and hauling",
+      labor: "General labor",
+      manager: "Contractor's fee",
+      pests: "Pests, mold or asbestos",
+      cleaning: "Final cleaning",
+      extrasOther: "Anything else",
+    },
+  },
+] as const satisfies readonly { id: string; label: string; items: Record<string, string> }[];
+
+export type RehabCategory = (typeof rehabCategories)[number];
+export const rehabItemIds: string[] = rehabCategories.flatMap(({ items }) => Object.keys(items));
