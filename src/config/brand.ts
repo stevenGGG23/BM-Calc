@@ -25,7 +25,7 @@ export const brand = {
     { app: "Instagram", handle: "@developmentbymb", url: "https://www.instagram.com/developmentbymb/" },
     { app: "TikTok", handle: "@developmentbymb", url: "https://www.tiktok.com/@developmentbymb" },
   ],
-  colors: { navy: "#16324F", white: "#FFFFFF" },
+  colors: { navy: "#101012", gold: "#F2AA3B", white: "#FFFFFF" },
 } as const;
 
 export const disclaimer =
