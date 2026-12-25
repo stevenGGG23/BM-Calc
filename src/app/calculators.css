@@ -887,42 +887,97 @@ details[open] > .table-bar .table-arrow {
   font-size: 0.875rem;
 }
 
+/* The caption sits above the bar, right where a share shows up, so a share never covers anything else. */
 .sale-bar {
-  padding: 16px 16px 8px;
+  padding: 14px 16px 12px;
 }
 
-.sale-bar > div {
+.sale-bar p {
+  margin-bottom: 10px;
+  color: var(--gray);
+  font-size: 0.875rem;
+  transition: opacity 120ms;
+}
+
+.sale-bar:has(.is-pointed) p {
+  opacity: 0;
+}
+
+/* Taller than it looks, so a finger can find it. Sliding sideways moves along the bar, up and down still scrolls. */
+.sale-track {
   position: relative;
   display: flex;
   gap: 2px;
-  height: 24px;
+  height: 44px;
+  margin-block: -10px;
+  padding-block: 10px;
+  border-radius: 8px;
+  touch-action: pan-y;
 }
 
-.sale-bar span {
+.sale-piece {
   flex: 0 1 0;
   min-width: 2px;
+  transition: opacity 120ms;
 }
 
-.sale-bar span:first-child {
+.sale-piece:first-child {
   border-radius: 6px 0 0 6px;
 }
 
-.sale-bar span:last-of-type {
+.sale-piece:nth-last-child(1 of .sale-piece) {
   border-radius: 0 6px 6px 0;
 }
 
-.sale-bar i {
+.sale-track.is-pointed .sale-piece:not(.is-shown) {
+  opacity: 0.4;
+}
+
+/* Where the sale price ends, when the costs run past it. */
+.sale-mark {
   position: absolute;
-  inset-block: -5px;
+  inset-block: 5px;
   width: 3px;
   background: var(--ink);
   box-shadow: 0 0 0 2px #fff;
 }
 
-.sale-bar p {
-  margin-top: 8px;
-  color: var(--gray);
-  font-size: 0.875rem;
+/* Slides along with the piece it is about, and lines up with the ends of the bar at both ends. */
+.sale-share {
+  position: absolute;
+  bottom: calc(100% - 4px);
+  left: var(--middle);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  background: #fff;
+  border: 1px solid var(--blue);
+  border-radius: 10px;
+  box-shadow: 0 6px 18px rgb(22 50 79 / 26%);
+  font-size: 0.9375rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  transform: translateX(calc(var(--middle) * -1));
+  pointer-events: none;
+}
+
+.sale-share::after {
+  content: "";
+  position: absolute;
+  top: calc(100% - 4px);
+  left: clamp(8px, calc(var(--middle) - 4px), calc(100% - 16px));
+  width: 8px;
+  height: 8px;
+  background: #fff;
+  border: solid var(--blue);
+  border-width: 0 1px 1px 0;
+  transform: rotate(45deg);
+}
+
+.sale-share .swatch {
+  margin-right: 2px;
 }
 
 /* ---------------------------------------------------------------- rehab estimator */

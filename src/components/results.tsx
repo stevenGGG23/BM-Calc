@@ -1,14 +1,22 @@
 "use client";
 
-import { ChartNoAxesColumn, ChevronDown, type LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { ChartNoAxesColumn, ChartPie, ChevronDown, type LucideIcon } from "lucide-react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from "react";
 import { ringMeaning, type TermId } from "@/config/terms";
-import { positive } from "@/lib/calc";
+import { positive, type FlipResult } from "@/lib/calc";
 import type { Deal, Numbers } from "@/lib/deal";
 import { costChecks } from "@/lib/deal";
 import { formatPercent } from "@/lib/format";
 import type { Rating } from "@/lib/rating";
-import { saleShares, type Table } from "@/lib/tables";
+import { dealTable, saleShares, type Table } from "@/lib/tables";
 import { InfoTip } from "./info-tip";
 
 /**
@@ -69,7 +77,10 @@ export function Tiles({ tiles }: { tiles: Tile[] }) {
   );
 }
 
-function TableBody({ table: { title, columns, rows, note } }: { table: Table }) {
+/** Tells which row with a color the mouse is on. Fingers have the bar itself, which they can slide along. */
+type OnPoint = (label: string | null) => void;
+
+function TableBody({ table: { title, columns, rows, note }, onPoint }: { table: Table; onPoint?: OnPoint }) {
   const layout = [columns && "has-columns", rows.some(({ level }) => level) && "has-rating"];
   return (
     <>
@@ -88,7 +99,12 @@ function TableBody({ table: { title, columns, rows, note } }: { table: Table }) 
         )}
         <tbody>
           {rows.map(({ label, term, detail, values, kind, loss, level, color }) => (
-            <tr key={label} className={kind === "total" ? "is-total" : undefined}>
+            <tr
+              key={label}
+              className={kind === "total" ? "is-total" : undefined}
+              onPointerEnter={(event) => color && event.pointerType === "mouse" && onPoint?.(label)}
+              onPointerLeave={(event) => color && event.pointerType === "mouse" && onPoint?.(null)}
+            >
               <th scope="row">
                 {color && <span className="swatch" style={{ background: color }} aria-hidden />}
                 {label}
@@ -114,11 +130,13 @@ export function ResultTable({
   table,
   icon: Icon,
   folded,
+  onPoint,
   children,
 }: {
   table: Table;
   icon: LucideIcon;
   folded?: boolean;
+  onPoint?: OnPoint;
   /** Goes between the title bar and the first row. */
   children?: ReactNode;
 }) {
@@ -147,28 +165,100 @@ export function ResultTable({
         {table.term && <InfoTip term={table.term} />}
       </h2>
       {children}
-      <TableBody table={table} />
+      <TableBody table={table} onPoint={onPoint} />
     </section>
   );
 }
 
-/** One bar cut into what the sale price pays for. The amounts are in the table under it. */
-export function SaleBar({ numbers: { result } }: { numbers: Numbers }) {
+/** How close is close enough to a thin piece of the bar, so a cost of one percent can still be pointed at. */
+const REACH = 8;
+
+/** The piece under a pointer, counting from the left. */
+function pieceAt(track: Element, x: number): number {
+  const distances = [...track.querySelectorAll(".sale-piece")].map((piece) => {
+    const { left, right, width } = piece.getBoundingClientRect();
+    const fromMiddle = Math.abs(x - (left + right) / 2);
+    // Below zero, so a thin piece wins over the wide one next to it.
+    if (width < REACH * 2 && fromMiddle < REACH) return fromMiddle / REACH - 1;
+    return Math.max(left - x, x - right, 0);
+  });
+  return distances.indexOf(Math.min(...distances));
+}
+
+/**
+ * One bar cut into what the sale price pays for. Point at a piece, tap it, slide along the bar or use the
+ * arrow keys, and it shows that piece's share of the sale price.
+ */
+function SaleBar({ result, shown, onShow }: { result: FlipResult; shown: string | null; onShow: (label: string | null) => void }) {
+  const track = useRef<HTMLDivElement>(null);
   const shares = saleShares(result).filter(({ amount }) => amount > 0);
   const total = shares.reduce((sum, { amount }) => sum + amount, 0);
+  const at = shares.findIndex(({ label }) => label === shown);
+  const isOpen = at >= 0;
+
+  // A tap leaves the share on screen. The next tap anywhere else puts it away.
+  useEffect(() => {
+    if (!isOpen) return;
+    const onPress = (event: PointerEvent) => {
+      if (!track.current?.contains(event.target as Node)) onShow(null);
+    };
+    document.addEventListener("pointerdown", onPress);
+    return () => document.removeEventListener("pointerdown", onPress);
+  }, [isOpen, onShow]);
+
   if (total === 0 || !positive(result.arv)) return null;
   const short = result.profit < 0;
-  const summary = shares.map(({ label, amount }) => `${label} ${formatPercent(amount / result.arv, 0)}`).join(", ");
+  const percent = (amount: number) => formatPercent(amount / result.arv);
+  const showAt = (event: ReactPointerEvent) => onShow(shares[pieceAt(event.currentTarget, event.clientX)].label);
+  const onKey = (event: KeyboardEvent) => {
+    const last = shares.length - 1;
+    const next = { ArrowRight: Math.min(last, at + 1), ArrowLeft: Math.max(0, at - 1), Home: 0, End: last }[event.key];
+    if (event.key === "Escape") onShow(null);
+    if (next === undefined) return;
+    event.preventDefault();
+    onShow(shares[next].label);
+  };
+
+  const before = shares.slice(0, at).reduce((sum, { amount }) => sum + amount, 0);
+  const middle = isOpen ? ((before + shares[at].amount / 2) / total) * 100 : 0;
   return (
     <div className="sale-bar">
-      <div role="img" aria-label={`Where the sale price goes: ${summary}`}>
-        {shares.map(({ label, amount, color }) => (
-          <span key={label} style={{ flexGrow: amount / total, background: color }} />
-        ))}
-        {short && <i style={{ left: `${(result.arv / total) * 100}%` }} />}
-      </div>
       <p>{short ? "The line marks the sale price. The costs run past it." : "Where the sale price goes"}</p>
+      <div
+        ref={track}
+        className={isOpen ? "sale-track is-pointed" : "sale-track"}
+        role="img"
+        aria-label={`Where the sale price goes: ${shares.map(({ label, amount }) => `${label} ${percent(amount)}`).join(", ")}`}
+        tabIndex={0}
+        onPointerMove={showAt}
+        onPointerDown={showAt}
+        onPointerLeave={(event) => event.pointerType === "mouse" && onShow(null)}
+        onFocus={() => !isOpen && onShow(shares[0].label)}
+        onBlur={() => onShow(null)}
+        onKeyDown={onKey}
+      >
+        {shares.map(({ label, amount, color }, i) => (
+          <span key={label} className={i === at ? "sale-piece is-shown" : "sale-piece"} style={{ flexGrow: amount / total, background: color }} />
+        ))}
+        {short && <i className="sale-mark" style={{ left: `${(result.arv / total) * 100}%` }} />}
+        {isOpen && (
+          <span className="sale-share" style={{ "--middle": `${middle}%` } as CSSProperties}>
+            <span className="swatch" style={{ background: shares[at].color }} />
+            {shares[at].label} <strong>{percent(shares[at].amount)}</strong>
+          </span>
+        )}
+      </div>
     </div>
+  );
+}
+
+/** Where the sale price goes, as a bar and a list. Pointing at a color in either one shows its share on the bar. */
+export function SaleBreakdown({ numbers }: { numbers: Numbers }) {
+  const [shown, setShown] = useState<string | null>(null);
+  return (
+    <ResultTable table={dealTable(numbers)} icon={ChartPie} onPoint={setShown}>
+      <SaleBar result={numbers.result} shown={shown} onShow={setShown} />
+    </ResultTable>
   );
 }
 

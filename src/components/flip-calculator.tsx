@@ -4,7 +4,6 @@ import {
   Calculator as CalculatorIcon,
   CalendarClock,
   CalendarDays,
-  ChartPie,
   CreditCard,
   HandCoins,
   Handshake,
@@ -22,7 +21,6 @@ import {
   afterClosingTable,
   buyingTable,
   closingTable,
-  dealTable,
   financingTable,
   holdingTable,
   offersTable,
@@ -33,7 +31,7 @@ import {
 } from "@/lib/tables";
 import { Calculator } from "./calculator";
 import { BuyingCard, HoldingCard, LoanCard, MaxOfferCard, PropertyCard, SellingCard } from "./cards";
-import { AnswerCard, CostChecks, ResultTable, SaleBar, Tiles } from "./results";
+import { AnswerCard, CostChecks, ResultTable, SaleBreakdown, Tiles } from "./results";
 
 export function FlipCalculator() {
   const { deal, numbers } = useDeal();
@@ -81,9 +79,7 @@ export function FlipCalculator() {
             ]}
           />
           {ready && <CostChecks deal={deal} numbers={numbers} />}
-          <ResultTable table={dealTable(numbers)} icon={ChartPie}>
-            <SaleBar numbers={numbers} />
-          </ResultTable>
+          <SaleBreakdown numbers={numbers} />
           <ResultTable table={closingTable(numbers)} icon={KeyRound} />
           <ResultTable table={afterClosingTable(numbers)} icon={CalendarClock} />
           <ResultTable table={returnsTable(deal, numbers)} icon={Percent} />

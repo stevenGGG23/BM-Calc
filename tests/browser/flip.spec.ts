@@ -121,6 +121,47 @@ test("the main box is green, orange or red on every calculator", async ({ page }
   await expect(page.locator(".tip-bubble")).toContainText("A green ring means the flip reaches your target.");
 });
 
+test("pointing at a color shows its share of the sale price", async ({ page }, { project }) => {
+  await open(page);
+  await tryExample(page);
+  const bar = page.locator(".sale-track");
+  const share = page.locator(".sale-share");
+  await bar.evaluate((element) => element.scrollIntoView({ block: "center" }));
+  const card = (await page.locator(".table-card").first().boundingBox())!;
+  const shares = ["Purchase price 52.7%", "Rehab 18.1%", "Financing costs 4.9%", "Holding costs 0.8%", "Buying costs 0.7%", "Selling costs 6.8%", "Net profit 16.0%"];
+  for (const [i, text] of shares.entries()) {
+    const piece = (await page.locator(".sale-piece").nth(i).boundingBox())!;
+    const [x, y] = [piece.x + piece.width / 2, piece.y + piece.height / 2];
+    if (project.name === "laptop") await page.mouse.move(x, y);
+    else await page.touchscreen.tap(x, y);
+    await expect(share).toHaveText(text);
+    const bubble = (await share.boundingBox())!;
+    expect(bubble.x, text).toBeGreaterThanOrEqual(card.x);
+    expect(bubble.x + bubble.width, text).toBeLessThanOrEqual(card.x + card.width);
+  }
+
+  if (project.name !== "laptop") {
+    // It stays after the finger lifts, until the next tap somewhere else.
+    await page.touchscreen.tap(card.x + 20, card.y + 20);
+    await expect(share).toBeHidden();
+    return;
+  }
+  await page.mouse.move(5, 5);
+  await expect(share).toBeHidden();
+  await page.getByRole("row", { name: /^Rehab/ }).first().hover();
+  await expect(share).toHaveText("Rehab 18.1%");
+  await page.mouse.move(5, 5);
+
+  await bar.focus();
+  await expect(share).toHaveText("Purchase price 52.7%");
+  await page.keyboard.press("ArrowRight");
+  await expect(share).toHaveText("Rehab 18.1%");
+  await page.keyboard.press("End");
+  await expect(share).toHaveText("Net profit 16.0%");
+  await page.keyboard.press("Escape");
+  await expect(share).toBeHidden();
+});
+
 test("odd things people type never break the page", async ({ page }) => {
   await open(page);
   await tryExample(page);

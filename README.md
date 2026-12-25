@@ -18,6 +18,8 @@ The main box on each page has a thin colored ring that compares the flip with th
 | Orange | Gets at least two thirds of the way there |
 | Red | Falls short of that, or loses money |
 
+On the flip calculator, a colored bar shows where the sale price goes. Point at a color, or tap it on a phone, to see its share.
+
 **Download PDF** puts the results of all three in one report, with six suggested offers and a map of where the money goes.
 
 There are no accounts and no database. The numbers stay in the visitor's own browser and are never sent anywhere.
