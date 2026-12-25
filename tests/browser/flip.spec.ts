@@ -1,0 +1,145 @@
+import { readFile } from "node:fs/promises";
+import { expect, test, type Page } from "@playwright/test";
+import { answer, field, open, switchTo, tryExample } from "./helpers";
+
+async function downloadPdf(page: Page) {
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download PDF" }).click()]);
+  const file = await readFile(await download.path());
+  expect(file.subarray(0, 5).toString()).toBe("%PDF-");
+  expect(file.length).toBeGreaterThan(20_000);
+  return download.suggestedFilename();
+}
+
+test("a whole flip: type it in, switch calculators, refresh, reopen, download", async ({ page, context }) => {
+  await open(page);
+  // The spreadsheet's sample house, typed by hand.
+  const numbers: [string, string][] = [
+    ["Property address", "12 Oak St"],
+    ["After repair value (ARV)", "$675,000"],
+    ["Purchase price", "330000"],
+    ["Rehab cost", "210k"],
+    ["Months held", "6"],
+  ];
+  for (const [label, value] of numbers) await field(page, label).fill(value);
+  await field(page, "Loan is based on").selectOption({ label: "Percent of price plus rehab" });
+  const rest: [string, string][] = [
+    ["Percent of price plus rehab", "90"], ["Max loan, percent of ARV", ""], ["Points", "1.5"], ["Interest rate, per year", "13 %"],
+    ["Number of rehab draws", ""], ["Fee for each draw", ""], ["Property taxes, yearly", "15,000"], ["Insurance, yearly", "1500"],
+    ["Gas, monthly", "100"], ["Water, monthly", "100"], ["Title, set fee", "500"], ["Title, percent", "2.5"], ["Agent fees", "5"], ["Concessions", "0"],
+  ];
+  for (const [label, value] of rest) await field(page, label).fill(value);
+  await expect(answer(page)).toHaveText("$44,170");
+  await expect(page.getByRole("region", { name: "Results" })).toContainText("7.0% return on total cost");
+
+  await switchTo(page, /Cash to close/);
+  await expect(answer(page)).toHaveText("$49,040");
+
+  await switchTo(page, /Rehab/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Rehab estimator");
+  await field(page, "Roof").fill("20,000");
+  await expect(answer(page)).toHaveText("$22,000");
+
+  // The list is now the rehab cost everywhere. Going back in the browser keeps it.
+  await page.goBack();
+  await page.goBack();
+  await expect(field(page, "Rehab cost")).toHaveValue("22,000");
+  await field(page, "Rehab cost").fill("210,000");
+  await expect(answer(page)).toHaveText("$44,170");
+
+  await page.reload();
+  await expect(answer(page)).toHaveText("$44,170");
+  await expect(field(page, "Property address")).toHaveValue("12 Oak St");
+
+  await page.close();
+  const reopened = await context.newPage();
+  await open(reopened);
+  await expect(answer(reopened)).toHaveText("$44,170");
+  expect(await downloadPdf(reopened)).toBe("house-flip-report-12-oak-st.pdf");
+});
+
+test("every input from the spreadsheet and the black calculator has a field", async ({ page }) => {
+  await open(page);
+  for (const more of await page.locator("details.more summary").all()) await more.click();
+  for (const label of [
+    // Deal Information, property and project
+    "Property address", "Beds", "Baths", "Square feet", "Units", "Is anyone living there?", "Evaluated by", "Closing date", "Exit plan", "Description and notes",
+    // Deal factors
+    "After repair value (ARV)", "As-is value", "Purchase price", "Rehab cost", "Months held", "Property taxes, yearly", "Insurance, yearly", "HOA, monthly",
+    "Gas, monthly", "Water, monthly", "Electricity, monthly", "Other utilities, monthly", "Other costs, monthly",
+    // Financing
+    "Loan is based on", "Percent of price", "Percent of rehab", "Max loan, percent of ARV", "Points", "Interest rate, per year", "Interest is charged on",
+    "Number of rehab draws", "Fee for each draw", "Second loan: points", "Second loan: interest rate", "Third loan: points", "Third loan: interest rate", "Other lender fees",
+    // Buying and selling. Two of these are on both sides of the deal.
+    "Title, set fee", "Title, percent", "Other buying costs", "Agent fees", "Concessions", "Transfer fees", "Staging", "Marketing", "Home warranty", "Other selling costs",
+  ]) await expect(field(page, label), label).toBeVisible();
+  for (const label of ["Escrow or attorney", "Recording fees"]) await expect(field(page, label)).toHaveCount(2);
+  await expect(field(page, "Loan is based on").locator("option")).toHaveText([
+    "Percent of price, and percent of rehab", "Percent of price plus rehab", "Percent of after repair value", "Percent of purchase price", "A set dollar amount", "No loan, all cash",
+  ]);
+});
+
+test("undo, start over and the max offer button", async ({ page }) => {
+  await open(page);
+  await expect(page.getByRole("button", { name: "Undo" })).toBeHidden();
+  await tryExample(page);
+  await page.getByRole("button", { name: "Use the max offer as my price" }).click();
+  await expect(field(page, "Purchase price")).toHaveValue("290,000");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(field(page, "Purchase price")).toHaveValue("330,000");
+  await page.getByRole("button", { name: "Start over" }).click();
+  await expect(field(page, "After repair value (ARV)")).toHaveValue("");
+  await expect(answer(page)).toHaveText("$0");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(answer(page)).toHaveText("$44,170");
+});
+
+test("odd things people type never break the page", async ({ page }) => {
+  await open(page);
+  await tryExample(page);
+  const price = field(page, "Purchase price");
+  await price.fill("-5");
+  await price.press("Enter");
+  await expect(page.getByText("Use zero or more. This counts as zero for now.")).toBeVisible();
+  await price.fill("lots");
+  await price.press("Enter");
+  await expect(price).toHaveValue("lots");
+  await expect(page.getByText("Use a number, like 250,000 or 1.5.")).toBeVisible();
+  await price.fill("99999999999");
+  await price.press("Enter");
+  await expect(page.getByText("Check this number. It looks too large.")).toBeVisible();
+  await price.fill(" $250,000 ");
+  await price.press("Enter");
+  await expect(price).toHaveValue("250,000");
+  await field(page, "Agent fees").fill("250");
+  await field(page, "Agent fees").press("Enter");
+  await expect(page.getByText("Check this. It is more than 100 percent.")).toBeVisible();
+  for (const label of ["Months held", "Points", "Property taxes, yearly"]) await field(page, label).fill("0");
+  await expect(page.locator("main")).not.toContainText(/NaN|Infinity|undefined/);
+});
+
+test("downloading with nothing typed in explains what to do", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: "Download PDF" }).click();
+  await expect(page.getByText("Type in some numbers first, then download the report.")).toBeVisible();
+  await field(page, "Purchase price").fill("100,000");
+  await expect(page.getByText("Type in some numbers first")).toBeHidden();
+  expect(await downloadPdf(page)).toBe("house-flip-report.pdf");
+});
+
+test("tells people when their numbers cannot be saved", async ({ page }) => {
+  await page.addInitScript(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException("No room", "QuotaExceededError");
+    };
+  });
+  await open(page);
+  await field(page, "Purchase price").fill("100,000");
+  await expect(page.getByText("Your numbers are not being saved.")).toBeVisible();
+  await expect(page.getByText("This browser is out of storage space.")).toBeVisible();
+});
+
+test("damaged saved numbers give a blank calculator", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("bm.flip", "{oops"));
+  await open(page);
+  await expect(answer(page)).toHaveText("$0");
+});

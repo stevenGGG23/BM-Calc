@@ -1,0 +1,90 @@
+import { expect, test } from "@playwright/test";
+import { answer, open, pages, tryExample } from "./helpers";
+
+test("no console errors on any page", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("console", (message) => message.type() === "error" && errors.push(message.text()));
+  page.on("pageerror", (error) => errors.push(error.message));
+  for (const path of pages) await open(page, path);
+  await tryExample(page).catch(() => page.getByRole("button", { name: "Start over" }).click());
+  await page.reload();
+  await expect(answer(page)).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test.describe("checked once", () => {
+  test.beforeEach(({}, { project }) => test.skip(project.name !== "laptop", "The same in every browser."));
+
+  for (const path of pages) {
+    test(`${path} has its own title, description and link preview`, async ({ page, request }) => {
+      await page.goto(path);
+      const content = (selector: string) => page.locator(selector).first().getAttribute("content");
+      expect(await page.title()).toMatch(/BM Renovations$/);
+      expect((await content('meta[name="description"]'))!.length).toBeGreaterThan(50);
+      expect(await content('meta[property="og:title"]')).toBe(await page.title());
+      expect(await content('meta[name="twitter:card"]')).toBe("summary_large_image");
+      expect(await content('meta[property="og:image:width"]')).toBe("1200");
+      for (const tag of ['meta[property="og:image"]', 'meta[name="twitter:image"]']) {
+        const image = new URL((await content(tag))!);
+        expect(image.protocol).toMatch(/^https?:$/);
+        expect((await request.get(image.pathname)).headers()["content-type"]).toBe("image/png");
+      }
+    });
+  }
+
+  test("each page has a different title", async ({ page }) => {
+    const titles = new Set<string>();
+    for (const path of pages) titles.add(await page.goto(path).then(() => page.title()));
+    expect(titles.size).toBe(pages.length);
+  });
+
+  test("icons and manifest are all there", async ({ page, request }) => {
+    await page.goto("/");
+    const links = await page.locator('link[rel="icon"], link[rel="apple-touch-icon"], link[rel="manifest"]').evaluateAll((found) => found.map((link) => link.getAttribute("href")!));
+    expect(links.length).toBeGreaterThanOrEqual(4);
+    const manifest = await (await request.get("/manifest.webmanifest")).json();
+    for (const url of [...links, "/favicon.ico", ...manifest.icons.map(({ src }: { src: string }) => src)]) expect((await request.get(url)).status(), url).toBe(200);
+    expect(manifest.icons.some(({ purpose }: { purpose?: string }) => purpose === "maskable")).toBe(true);
+  });
+
+  test("an address that does not exist shows a way back", async ({ page }) => {
+    const response = await page.goto("/no-such-page");
+    expect(response!.status()).toBe(404);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("This page does not exist");
+    await page.getByRole("link", { name: "Open the flip calculator" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Flip calculator");
+  });
+
+  test("sends the security headers", async ({ request }) => {
+    const headers = (await request.get("/")).headers();
+    expect(headers["content-security-policy"]).toContain("default-src 'self'");
+    expect(headers["content-security-policy"]).not.toContain("unsafe-eval");
+    expect(headers["x-content-type-options"]).toBe("nosniff");
+    expect(headers["x-frame-options"]).toBe("DENY");
+    expect(headers["x-powered-by"]).toBeUndefined();
+    expect((await request.get("/sw.js")).headers()["cache-control"]).toContain("no-cache");
+  });
+});
+
+test.describe("with no signal", () => {
+  test.use({ serviceWorkers: "allow" });
+
+  test("every calculator and the PDF still work after one visit", async ({ page, context, browserName }) => {
+    test.skip(browserName !== "chromium", "Playwright can only switch the network off for offline pages in Chromium.");
+    await open(page);
+    await tryExample(page);
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await context.setOffline(true);
+
+    await page.reload();
+    await expect(answer(page)).toHaveText("$44,170");
+    await page.getByRole("navigation", { name: "Calculators" }).getByRole("link", { name: /Rehab/ }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Rehab estimator");
+    await page.goto("/cash-to-close");
+    await expect(answer(page)).toHaveText("$49,040");
+    const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download PDF" }).click()]);
+    expect(download.suggestedFilename()).toBe("house-flip-report.pdf");
+    await page.goto("/never-seen-before");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Flip calculator");
+  });
+});

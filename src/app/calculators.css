@@ -1,0 +1,973 @@
+/* The calculators: title band, cards of fields, and results. Written for phones first. */
+
+.shell {
+  background: #fff;
+}
+
+/* Hidden only for people with saved numbers, for the moment it takes to load them. */
+html[data-saved] .is-waiting {
+  visibility: hidden;
+}
+
+/* ---------------------------------------------------------------- title band */
+
+.band {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 18px max(var(--gutter), var(--safe-right)) 18px max(var(--gutter), var(--safe-left));
+  background: var(--band);
+  color: #fff;
+}
+
+.band::before,
+.answer::before {
+  content: "";
+  position: absolute;
+  top: -110px;
+  right: -80px;
+  width: 210px;
+  height: 210px;
+  background: rgb(255 255 255 / 9%);
+  border-radius: 50%;
+}
+
+.band > *,
+.answer > * {
+  position: relative;
+}
+
+.band-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  background: rgb(255 255 255 / 20%);
+  border-radius: var(--radius);
+}
+
+.band-text {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.band h1 {
+  font-size: clamp(1.5rem, 6.4vw, 2.25rem);
+}
+
+.band-text p {
+  margin-top: 4px;
+  text-wrap: balance;
+  color: rgb(255 255 255 / 90%);
+}
+
+.band-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.band .button {
+  flex: 1 1 auto;
+}
+
+/* One row of three on a phone, so the fields start higher up. */
+@media (max-width: 639px) {
+  .band .button {
+    padding-inline: 12px;
+  }
+
+  .band .button:not(.button-main) svg {
+    display: none;
+  }
+}
+
+.band .button:not(.button-main) {
+  background: rgb(255 255 255 / 12%);
+  border-color: rgb(255 255 255 / 55%);
+  color: #fff;
+}
+
+.band .button:not(.button-main):hover:not(:disabled) {
+  background: rgb(255 255 255 / 24%);
+}
+
+.band .button:not(.button-main):disabled {
+  border-color: rgb(255 255 255 / 28%);
+  color: rgb(255 255 255 / 72%);
+}
+
+.band-message {
+  width: 100%;
+}
+
+.band-message:empty {
+  display: none;
+}
+
+/* ---------------------------------------------------------------- fields left, results right */
+
+.columns,
+.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 16px;
+}
+
+.columns {
+  gap: 0;
+}
+
+.columns > .stack {
+  padding: 16px max(var(--gutter), var(--safe-right)) 24px max(var(--gutter), var(--safe-left));
+}
+
+.columns > .stack:first-child {
+  background: #f7f9fb;
+}
+
+@media (min-width: 768px) {
+  main {
+    padding: 24px max(24px, var(--safe-right)) 48px max(24px, var(--safe-left));
+  }
+
+  .shell {
+    border-radius: 16px;
+    box-shadow: 0 10px 40px rgb(22 50 79 / 18%);
+  }
+
+  .band {
+    gap: 20px;
+    padding: 28px;
+    border-radius: 16px 16px 0 0;
+  }
+
+  .band-icon {
+    width: 64px;
+    height: 64px;
+  }
+
+  .band-message {
+    text-align: right;
+  }
+
+  .columns > .stack {
+    padding: 20px;
+  }
+}
+
+@media (min-width: 1000px) {
+  .band-actions {
+    width: auto;
+    max-width: 560px;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+
+  .band .button {
+    flex: none;
+  }
+
+  .columns {
+    grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+  }
+
+  .columns > .stack:first-child {
+    border-right: 1px solid #e8edf1;
+    border-radius: 0 0 0 16px;
+  }
+}
+
+.card {
+  min-width: 0;
+  padding: 16px;
+  background: #fff;
+  border: 1px solid #e8edf1;
+  border-radius: var(--radius);
+  box-shadow: 0 2px 8px rgb(22 50 79 / 6%);
+}
+
+.card > * + * {
+  margin-top: 16px;
+}
+
+.card-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e8edf1;
+  color: var(--navy);
+}
+
+.card-top .tip {
+  margin-left: -4px;
+}
+
+/* ---------------------------------------------------------------- the "i" that explains a word */
+
+.tip {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+/* 44px to touch, but it only takes up 28px, so the words around it stay close together. */
+.tip-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -8px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  color: #35719c;
+}
+
+.tip-button:hover,
+.tip-button[aria-expanded="true"] {
+  color: var(--navy);
+}
+
+.tip-button:focus-visible {
+  outline-offset: -8px;
+}
+
+.on-navy .tip-button {
+  color: #fff;
+}
+
+.tip-bubble {
+  position: fixed;
+  z-index: 40;
+  /* The clear edge joins the bubble to its button, so the mouse can cross without closing it. */
+  padding-block: 12px;
+}
+
+.tip-text {
+  display: grid;
+  gap: 6px;
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: 14px 16px;
+  background: #fff;
+  border: 1px solid var(--blue);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 32px rgb(22 50 79 / 28%);
+  color: var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 400;
+  text-align: left;
+  white-space: normal;
+}
+
+.tip-text strong {
+  color: var(--navy);
+}
+
+.tip-text span + span {
+  color: var(--gray);
+}
+
+/* ---------------------------------------------------------------- fields */
+
+.fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px 12px;
+}
+
+.span-all {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 360px) {
+  .fields-three {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 560px) {
+  .fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 16px;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 999px), (min-width: 1160px) {
+  .fields-three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Label, box and notes share their rows with the field next to them, so every row of boxes lines up. */
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  align-content: start;
+  row-gap: 6px;
+  min-width: 0;
+}
+
+.field-top {
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+}
+
+.field label {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.default-note {
+  flex: none;
+  margin-left: auto;
+  padding-left: 8px;
+  color: var(--gray);
+  font-size: 0.875rem;
+}
+
+.field-box {
+  display: flex;
+  align-items: center;
+  min-height: var(--field-height);
+  background: #fff;
+  border: 1.25px solid var(--blue);
+  border-radius: 26px;
+  cursor: text;
+}
+
+.field-box:has(textarea) {
+  border-radius: 18px;
+}
+
+.field-box:hover {
+  background: #fbfdfe;
+}
+
+.field-box:focus-within {
+  outline: 2px solid var(--blue);
+}
+
+.field-box:has([aria-invalid]) {
+  border-color: var(--loss);
+}
+
+.field-box input,
+.field-box select,
+.field-box textarea {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  min-height: calc(var(--field-height) - 3px);
+  padding: 10px 16px;
+  background: none;
+  border: 0;
+  border-radius: inherit;
+  outline: none;
+  /* Under 16px, iPhones zoom the whole page when a field is tapped. */
+  font-size: 1.0625rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+
+.field-box ::placeholder {
+  color: #6b7885;
+  opacity: 1;
+}
+
+.field-box textarea {
+  display: block;
+  resize: vertical;
+}
+
+.field-box input[type="date"] {
+  appearance: none;
+  -webkit-appearance: none;
+  text-align: left;
+}
+
+.field-box input[type="date"]::-webkit-date-and-time-value {
+  text-align: left;
+}
+
+.field-unit {
+  flex: none;
+  padding-inline: 16px;
+  color: var(--gray);
+}
+
+.field-unit:first-child {
+  padding-right: 0;
+}
+
+.field-unit:first-child + input {
+  padding-left: 5px;
+}
+
+.field-unit:last-child {
+  padding-left: 0;
+}
+
+.field-select {
+  position: relative;
+}
+
+.field-select select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 40px;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.field-select::after {
+  content: "";
+  position: absolute;
+  right: 20px;
+  top: calc(50% - 7px);
+  width: 9px;
+  height: 9px;
+  border: solid var(--blue);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+.field-notes {
+  color: var(--gray);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.field-error {
+  color: var(--loss);
+  font-weight: 600;
+}
+
+/* Links in help text get a taller touch area without changing the layout. */
+.field-notes a,
+.help a {
+  display: inline-block;
+  padding-block: 12px;
+  margin-block: -12px;
+}
+
+.more > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--blue);
+  font-weight: 600;
+  list-style: none;
+}
+
+.more > summary::-webkit-details-marker,
+.table-bar::-webkit-details-marker {
+  display: none;
+}
+
+.more > summary::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-left: 3px;
+  border: solid currentcolor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(-45deg);
+}
+
+.more[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+.more > .fields {
+  margin-top: 10px;
+}
+
+/* ---------------------------------------------------------------- max offer */
+
+.offer {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 18px 16px;
+  background: var(--soft);
+  border-radius: var(--radius);
+  text-align: center;
+}
+
+.offer-value {
+  color: var(--blue);
+  font-size: clamp(1.875rem, 9vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.offer dl {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-around;
+  gap: 12px;
+  width: 100%;
+  padding-block: 10px;
+  border-block: 1px solid var(--line);
+}
+
+.offer dt {
+  color: var(--gray);
+  font-size: 0.875rem;
+}
+
+.offer dd {
+  color: var(--navy);
+  font-weight: 700;
+}
+
+/* ---------------------------------------------------------------- results */
+
+.answer {
+  position: relative;
+  overflow: hidden;
+  padding: 18px 20px 20px;
+  background: var(--band);
+  border-radius: var(--radius);
+  color: #fff;
+  text-align: center;
+}
+
+.answer-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.answer-value {
+  margin-top: 4px;
+  color: var(--orange);
+  font-size: clamp(2.5rem, 12vw, 3.25rem);
+  font-weight: 700;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.answer-value.is-loss {
+  color: #ffb3a7;
+}
+
+.answer-note {
+  margin-top: 12px;
+  padding: 8px 16px;
+  background: rgb(255 255 255 / 14%);
+  border-radius: 20px;
+  text-wrap: balance;
+}
+
+/* The answer stays in sight while the tables pass under it. The white edge hides them as they do. */
+@media (min-width: 1000px) and (min-height: 640px) {
+  #results > .answer {
+    position: sticky;
+    top: 14px;
+    z-index: 3;
+    box-shadow: 0 0 0 16px #fff;
+  }
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.tile {
+  /* A label that wraps makes its tile taller. The figures still line up along the bottom. */
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  padding: 10px 12px 12px;
+  background: linear-gradient(135deg, #f6f8fa, #e7ecf0);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.tile dt {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 28px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.tile dt .tip {
+  margin-left: -5px;
+}
+
+.tile dd {
+  color: var(--blue);
+  font-size: clamp(1.125rem, 5.4vw, 1.375rem);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 379px) {
+  .tile {
+    padding-inline: 10px;
+  }
+
+  .tile dt > svg {
+    display: none;
+  }
+}
+
+.table-card {
+  min-width: 0;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.table-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 6px 16px;
+  background: var(--blue);
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.25;
+  list-style: none;
+}
+
+summary.table-bar:hover {
+  background: #174d72;
+}
+
+summary.table-bar:focus-visible {
+  outline-offset: -4px;
+}
+
+.table-title {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.table-bar .tip {
+  margin-left: -4px;
+}
+
+.table-total {
+  flex: none;
+  padding: 3px 10px;
+  background: rgb(255 255 255 / 16%);
+  border-radius: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.table-arrow {
+  transition: transform 120ms;
+}
+
+details[open] > .table-bar .table-arrow {
+  transform: rotate(180deg);
+}
+
+.statement {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.statement th,
+.statement td {
+  padding: 8px 16px;
+  border-bottom: 1px solid #e8edf1;
+  vertical-align: baseline;
+}
+
+.statement tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.statement th {
+  padding-right: 0;
+  font-weight: 400;
+  text-align: left;
+}
+
+.statement td {
+  font-weight: 600;
+  text-align: right;
+}
+
+.statement:not(.has-columns) td {
+  max-width: 180px;
+}
+
+.has-columns td {
+  padding-left: 4px;
+  white-space: nowrap;
+}
+
+.has-columns thead th {
+  color: var(--gray);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.has-columns thead th + th {
+  padding: 8px 16px 8px 4px;
+  text-align: right;
+}
+
+.statement .is-total > * {
+  background: var(--soft);
+  color: var(--navy);
+  font-weight: 700;
+}
+
+.statement td.is-loss {
+  color: var(--loss);
+}
+
+.row-detail {
+  display: block;
+  color: var(--gray);
+  font-size: 0.875rem;
+}
+
+.swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 10px;
+  border-radius: 3px;
+  vertical-align: -1px;
+}
+
+.table-note {
+  padding: 10px 16px;
+  border-top: 1px solid #e8edf1;
+  color: var(--gray);
+  font-size: 0.875rem;
+}
+
+.sale-bar {
+  padding: 16px 16px 8px;
+}
+
+.sale-bar > div {
+  position: relative;
+  display: flex;
+  gap: 2px;
+  height: 24px;
+}
+
+.sale-bar span {
+  flex: 0 1 0;
+  min-width: 2px;
+}
+
+.sale-bar span:first-child {
+  border-radius: 6px 0 0 6px;
+}
+
+.sale-bar span:last-of-type {
+  border-radius: 0 6px 6px 0;
+}
+
+.sale-bar i {
+  position: absolute;
+  inset-block: -5px;
+  width: 3px;
+  background: var(--ink);
+  box-shadow: 0 0 0 2px #fff;
+}
+
+.sale-bar p {
+  margin-top: 8px;
+  color: var(--gray);
+  font-size: 0.875rem;
+}
+
+/* ---------------------------------------------------------------- rehab estimator */
+
+.category-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 10px;
+  background: #e9eef2;
+  border-radius: var(--radius);
+}
+
+.category-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 6px 12px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: #37444f;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: left;
+}
+
+.category-tabs button:hover {
+  border-color: var(--blue);
+}
+
+.category-tabs button[aria-pressed="true"] {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #fff;
+}
+
+.category {
+  display: grid;
+  gap: 14px;
+}
+
+.category h2 {
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--line);
+  color: var(--navy);
+  font-size: 1.375rem;
+}
+
+.category-items {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.category-item {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  row-gap: 0;
+  padding: 10px 12px;
+  background: #fff;
+  border: 1px solid #e8edf1;
+  border-radius: var(--radius);
+  box-shadow: 0 2px 8px rgb(22 50 79 / 6%);
+}
+
+@media (max-width: 339px) {
+  .category-tabs svg {
+    display: none;
+  }
+}
+
+@media (min-width: 560px) {
+  .category-tabs {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .category-tabs button {
+    padding-inline: 16px;
+  }
+
+  .category-items {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+/* ---------------------------------------------------------------- the bar with the main numbers, on phones */
+
+.results-bar {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-height: calc(var(--bar-height) + var(--safe-bottom));
+  padding: 6px max(var(--gutter), var(--safe-right)) calc(6px + var(--safe-bottom)) max(var(--gutter), var(--safe-left));
+  /* Flat navy: the orange figure is small here and needs the contrast. */
+  background: var(--navy);
+  box-shadow: 0 -4px 16px rgb(22 50 79 / 22%);
+  color: #fff;
+  text-decoration: none;
+}
+
+.results-bar:focus-visible {
+  outline-offset: -5px;
+}
+
+.results-bar-item {
+  display: grid;
+  min-width: 0;
+  font-size: 0.875rem;
+  line-height: 1.3;
+}
+
+.results-bar strong {
+  font-size: 1.125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.results-bar-item:first-child strong {
+  color: var(--orange);
+}
+
+.results-bar > svg {
+  margin-left: auto;
+}
+
+/* The middle number gives way first when there is no room for three. */
+@media (max-width: 374px) {
+  .results-bar-item:nth-child(2):not(:nth-last-of-type(2)) {
+    display: none;
+  }
+}
+
+html:has(.results-bar) {
+  scroll-padding-bottom: calc(var(--bar-height) + var(--safe-bottom) + 24px);
+}
+
+/* With the keyboard open there is no room to spare, so the bar gets out of the way. */
+@media (pointer: coarse) {
+  body:has(.field-box input:focus, .field-box textarea:focus) .results-bar {
+    display: none;
+  }
+}
+
+@media (min-width: 1000px) {
+  .results-bar {
+    display: none;
+  }
+
+  html:has(.results-bar) {
+    scroll-padding-bottom: 24px;
+  }
+}

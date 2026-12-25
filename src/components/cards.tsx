@@ -1,0 +1,317 @@
+"use client";
+
+import { CalendarDays, CreditCard, HandCoins, Handshake, House, Target } from "lucide-react";
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { extraLoanBasis, targetText, type Deal, type LoanBasis, type Numbers } from "@/lib/deal";
+import { formatMoney, formatPercent, formatRate } from "@/lib/format";
+import { updateDeal, useApp } from "@/lib/store";
+import { Card } from "./card";
+import { DealNumber, DealSelect, DealText, NumberField } from "./fields";
+
+/** The groups of fields. More than one calculator uses most of them, always with the same numbers. */
+interface Props {
+  deal: Deal;
+  numbers: Numbers;
+}
+
+function More({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <details className="more">
+      <summary>{label}</summary>
+      <div className="fields">{children}</div>
+    </details>
+  );
+}
+
+/** One rehab cost for every calculator. It comes from the Rehab estimator until someone types over it. */
+function RehabCost({ deal, numbers: { rehab, result } }: Props) {
+  const round = useApp((app) => app.round);
+  const fromList = deal.rehabFrom === "list";
+  const each = deal.sqft && result.rehab > 0 ? ` ${formatMoney(result.rehab / deal.sqft)} per square foot.` : "";
+  return (
+    <NumberField
+      key={round}
+      id="rehabCost"
+      label="Rehab cost"
+      term="rehab"
+      kind="money"
+      value={fromList ? Math.round(rehab.total) : deal.rehabCost}
+      onChange={(rehabCost) => updateDeal({ rehabCost, rehabFrom: "total" })}
+      help={
+        fromList ? (
+          <>
+            From your <Link href="/rehab">Rehab estimator</Link>.{each}
+          </>
+        ) : rehab.total > 0 ? (
+          <button type="button" className="link-button" onClick={() => updateDeal({ rehabFrom: "list" })}>
+            Use {formatMoney(rehab.total)} from the Rehab estimator
+          </button>
+        ) : (
+          <>
+            {each || "Not sure?"} <Link href="/rehab">Add it up item by item</Link>
+          </>
+        )
+      }
+    />
+  );
+}
+
+export function PropertyCard({ deal, numbers, short }: Props & { short?: boolean }) {
+  const { maxOffer, target } = numbers;
+  return (
+    <Card title={short ? "Property details" : "Property information"} icon={House}>
+      <div className="fields">
+        {!short && <DealText name="address" label="Property address" autoComplete="street-address" wide />}
+        <DealNumber name="arv" label="After repair value (ARV)" term="arv" kind="money" />
+        <DealNumber
+          name="purchasePrice"
+          label="Purchase price"
+          term="purchasePrice"
+          kind="money"
+          help={
+            maxOffer !== null && target.value > 0 && !short
+              ? `Max offer for a ${targetText(target)}: ${formatMoney(maxOffer)}`
+              : undefined
+          }
+        />
+        <RehabCost deal={deal} numbers={numbers} />
+        <DealNumber name="months" label="Months held" term="months" unit="months" />
+      </div>
+      {!short && (
+        <More label="More about the property (optional)">
+          <DealNumber name="sqft" label="Square feet" unit="sq ft" />
+          <DealText name="closingDate" label="Closing date" type="date" />
+          <DealNumber name="beds" label="Beds" />
+          <DealNumber name="baths" label="Baths" />
+          <DealNumber name="units" label="Units" term="units" />
+          <DealNumber name="asIsValue" label="As-is value" term="asIs" kind="money" />
+          <DealSelect
+            name="occupied"
+            label="Is anyone living there?"
+            options={[
+              { value: "", label: "Not sure" },
+              { value: "Yes", label: "Yes" },
+              { value: "No", label: "No" },
+            ]}
+          />
+          <DealText name="exitPlan" label="Exit plan" term="exitPlan" />
+          <DealText name="evaluator" label="Evaluated by" autoComplete="name" />
+          <DealText name="notes" label="Description and notes" type="long" help="These go on the PDF." wide />
+        </More>
+      )}
+    </Card>
+  );
+}
+
+const bases: { value: LoanBasis; label: string }[] = [
+  { value: "purchaseAndRehab", label: "Percent of price, and percent of rehab" },
+  { value: "purchasePlusRehab", label: "Percent of price plus rehab" },
+  { value: "arv", label: "Percent of after repair value" },
+  { value: "purchasePrice", label: "Percent of purchase price" },
+  { value: "amount", label: "A set dollar amount" },
+  { value: "none", label: "No loan, all cash" },
+];
+const percentOf = {
+  purchasePlusRehab: "Percent of price plus rehab",
+  arv: "Percent of ARV",
+  purchasePrice: "Percent of price",
+};
+
+/** What the loan comes to, and why it is smaller than its percents when a limit applies. */
+function LoanAmount({ deal, numbers: { result } }: Props) {
+  if (result.loan === 0) return null;
+  const { limitedBy } = result.loans[0];
+  return (
+    <p className="note">
+      Loan of <strong>{formatMoney(result.loan)}</strong>: {formatMoney(result.purchaseLoan)} for the house and{" "}
+      {formatMoney(result.rehabLoan)} for the rehab.
+      {limitedBy === "arvCap" && ` It was cut to fit the lender's limit of ${formatRate(deal.maxPctOfArv ?? 0)} of ARV.`}
+      {limitedBy === "cost" && " A loan cannot be more than the price and rehab, so it stops there."}
+    </p>
+  );
+}
+
+export function LoanCard({ deal, numbers }: Props) {
+  const { loanBasis } = deal;
+  const extraPercent = percentOf[extraLoanBasis(loanBasis)];
+  return (
+    <Card title="Loan terms" icon={CreditCard}>
+      <div className="fields">
+        <DealSelect
+          name="loanBasis"
+          label="Loan is based on"
+          term="loanBasis"
+          options={bases}
+          wide={loanBasis === "purchaseAndRehab" || loanBasis === "none"}
+        />
+        {loanBasis !== "none" && (
+          <>
+            {loanBasis === "purchaseAndRehab" ? (
+              <>
+                <DealNumber name="purchaseLoanPct" label="Percent of price" kind="percent" />
+                <DealNumber name="rehabLoanPct" label="Percent of rehab" kind="percent" />
+              </>
+            ) : loanBasis === "amount" ? (
+              <DealNumber name="loanAmount" label="Loan amount" kind="money" />
+            ) : (
+              <DealNumber name="loanPct" label={percentOf[loanBasis]} kind="percent" />
+            )}
+            <DealNumber name="maxPctOfArv" label="Max loan, percent of ARV" term="arvLimit" kind="percent" />
+            <DealNumber name="pointsPct" label="Points" term="points" kind="percent" />
+            <DealNumber name="annualRate" label="Interest rate, per year" term="interestRate" kind="percent" />
+            <DealSelect
+              name="interestOn"
+              label="Interest is charged on"
+              term="interestOn"
+              options={[
+                { value: "full", label: "Full loan, from day one" },
+                { value: "drawn", label: "Money drawn so far" },
+              ]}
+            />
+            <DealNumber name="draws" label="Number of rehab draws" term="draws" />
+            <DealNumber name="feePerDraw" label="Fee for each draw" term="drawFee" kind="money" />
+          </>
+        )}
+      </div>
+      {loanBasis !== "none" && (
+        <>
+          <LoanAmount deal={deal} numbers={numbers} />
+          <More label="Second loan, third loan and other lender fees">
+            <DealNumber name="lenderFees" label="Other lender fees" term="lenderFees" kind="money" />
+            <DealNumber name="rehabMonths" label="How long the rehab takes" term="rehabMonths" unit="months" />
+            <DealNumber name="secondPct" label={`Second loan: ${extraPercent.toLowerCase().replace("arv", "ARV")}`} term="extraLoan" kind="percent" />
+            <DealNumber name="secondPointsPct" label="Second loan: points" kind="percent" />
+            <DealNumber name="secondRate" label="Second loan: interest rate" kind="percent" />
+            <DealNumber name="thirdPct" label={`Third loan: ${extraPercent.toLowerCase().replace("arv", "ARV")}`} kind="percent" />
+            <DealNumber name="thirdPointsPct" label="Third loan: points" kind="percent" />
+            <DealNumber name="thirdRate" label="Third loan: interest rate" kind="percent" />
+          </More>
+        </>
+      )}
+    </Card>
+  );
+}
+
+export function HoldingCard() {
+  return (
+    <Card title="Holding costs" icon={CalendarDays} term="holding">
+      <div className="fields fields-three">
+        <DealNumber name="taxesPerYear" label="Property taxes, yearly" term="propertyTaxes" kind="money" />
+        <DealNumber name="insurancePerYear" label="Insurance, yearly" term="insurance" kind="money" />
+        <DealNumber name="hoaPerMonth" label="HOA, monthly" term="hoa" kind="money" />
+        <DealNumber name="gasPerMonth" label="Gas, monthly" kind="money" />
+        <DealNumber name="waterPerMonth" label="Water, monthly" kind="money" />
+        <DealNumber name="electricPerMonth" label="Electricity, monthly" kind="money" />
+        <DealNumber name="otherUtilitiesPerMonth" label="Other utilities, monthly" kind="money" />
+        <DealNumber name="otherPerMonth" label="Other costs, monthly" kind="money" />
+      </div>
+    </Card>
+  );
+}
+
+export function BuyingCard() {
+  return (
+    <Card title="Buying costs" icon={HandCoins} term="buyingCosts">
+      <div className="fields fields-three">
+        <DealNumber name="titleFixed" label="Title, set fee" term="title" kind="money" />
+        <DealNumber name="titlePct" label="Title, percent" kind="percent" />
+        <DealSelect
+          name="titleBase"
+          label="Percent is of the"
+          term="titleBase"
+          options={[
+            { value: "purchasePrice", label: "Price" },
+            { value: "loanAmount", label: "Loan" },
+          ]}
+        />
+        <DealNumber name="escrow" label="Escrow or attorney" term="escrow" kind="money" />
+        <DealNumber name="recording" label="Recording fees" term="recording" kind="money" />
+        <DealNumber name="otherBuying" label="Other buying costs" kind="money" />
+      </div>
+    </Card>
+  );
+}
+
+export function SellingCard() {
+  return (
+    <Card title="Selling costs" icon={Handshake} term="sellingCosts">
+      <div className="fields fields-three">
+        <DealNumber name="agentPct" label="Agent fees" term="agentFees" kind="percent" />
+        <DealNumber name="concessionPct" label="Concessions" term="concessions" kind="percent" />
+        <DealNumber name="transferPct" label="Transfer fees" term="transfer" kind="percent" />
+        <DealNumber name="staging" label="Staging" term="staging" kind="money" />
+        <DealNumber name="marketing" label="Marketing" kind="money" />
+        <DealNumber name="warranty" label="Home warranty" term="warranty" kind="money" />
+        <DealNumber name="sellingEscrow" label="Escrow or attorney" kind="money" />
+        <DealNumber name="sellingRecording" label="Recording fees" kind="money" />
+        <DealNumber name="otherSelling" label="Other selling costs" kind="money" />
+      </div>
+    </Card>
+  );
+}
+
+/** The target, and the most you can pay and still reach it. */
+export function MaxOfferCard({ deal, numbers: { result, target, maxOffer, atMaxOffer } }: Props) {
+  const room = (maxOffer ?? 0) - result.purchasePrice;
+  return (
+    <Card title="Max offer" icon={Target} term="maxOffer">
+      <div className="fields">
+        <DealSelect
+          name="targetKind"
+          label="What you want to make"
+          term="target"
+          options={[
+            { value: "returnOnCost", label: "A return on total cost" },
+            { value: "profit", label: "A dollar profit" },
+          ]}
+        />
+        {deal.targetKind === "profit" ? (
+          <DealNumber name="targetProfit" label="Target profit" kind="money" />
+        ) : (
+          <DealNumber name="targetReturn" label="Target return" term="returnOnCost" kind="percent" />
+        )}
+      </div>
+      {maxOffer === null || atMaxOffer === null ? (
+        <p className="note">
+          {result.arv > 0
+            ? `No price gets you to a ${targetText(target)}. The rehab and costs already use up the sale price.`
+            : "Add the after repair value to see the most you can pay."}
+        </p>
+      ) : (
+        <div className="offer">
+          <p className="offer-value">{formatMoney(maxOffer)}</p>
+          <p>
+            {result.purchasePrice === 0
+              ? `The most you can pay for a ${targetText(target)}.`
+              : room >= 0
+                ? `You have ${formatMoney(room)} of room before you drop below a ${targetText(target)}.`
+                : `Your price is ${formatMoney(-room)} too high for a ${targetText(target)}.`}
+          </p>
+          <dl>
+            <div>
+              <dt>Profit</dt>
+              <dd>{formatMoney(atMaxOffer.profit)}</dd>
+            </div>
+            <div>
+              <dt>Cash needed</dt>
+              <dd>{formatMoney(atMaxOffer.cashNeeded)}</dd>
+            </div>
+            <div>
+              <dt>Return</dt>
+              <dd>{formatPercent(atMaxOffer.returnOnCost ?? 0)}</dd>
+            </div>
+          </dl>
+          <button
+            type="button"
+            className="button"
+            disabled={deal.purchasePrice === maxOffer}
+            onClick={() => updateDeal({ purchasePrice: maxOffer })}
+          >
+            Use the max offer as my price
+          </button>
+        </div>
+      )}
+    </Card>
+  );
+}
