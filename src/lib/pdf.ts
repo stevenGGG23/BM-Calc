@@ -2,7 +2,7 @@ import { jsPDF } from "jspdf";
 import { brand, disclaimer } from "@/config/brand";
 import type { Deal, Numbers } from "./deal";
 import { formatDay, formatMoney, formatPercent, plainNumber } from "./format";
-import { blue, gray, ink, line, navy, soft } from "./pdf-colors";
+import { gold, gray, ink, line, navy, soft } from "./pdf-colors";
 import { drawMap, mapHeight } from "./pdf-map";
 import { levelColors, type Level, type Rating } from "./rating";
 import {
@@ -92,7 +92,7 @@ class Report {
   }
 
   private titleBar(title: string, x: number, top: number, width: number, total?: string) {
-    this.doc.setFillColor(blue).rect(x, top, width, BAR, "F");
+    this.doc.setFillColor(gold).rect(x, top, width, BAR, "F");
     this.font(9, navy, true);
     this.doc.text(printable(title), x + 8, top + 12.2);
     if (total) this.doc.text(total, x + width - 8, top + 12.2, { align: "right" });

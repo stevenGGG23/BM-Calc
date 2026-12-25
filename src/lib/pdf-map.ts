@@ -2,7 +2,7 @@ import type { jsPDF } from "jspdf";
 import type { Numbers } from "./deal";
 import { formatMoney, formatPercent, plainNumber, plural } from "./format";
 import { moneyPath } from "./money-path";
-import { blue, gray, ink, navy } from "./pdf-colors";
+import { gold, gray, ink, navy } from "./pdf-colors";
 import { levelColors } from "./rating";
 
 /**
@@ -111,7 +111,7 @@ export function drawMap(doc: jsPDF, { result, rating }: Numbers, left: number, t
         write(formatMoney(amount), at.x + at.width - 8, at.y + 43 + j * 9.5, 7, ink, false, "right");
       });
   });
-  box(sell, blue, blue);
+  box(sell, gold, gold);
   write("4. Sell it", sell.x + 8, sell.y + 14, 8.5, "#FFFFFF", true);
   figure(result.arv, sell, sell.y + 30, "#FFFFFF");
   write("Sale price (ARV)", sell.x + 8, sell.y + 43, 7, "#FFFFFF");
