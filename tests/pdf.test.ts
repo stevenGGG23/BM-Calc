@@ -24,8 +24,9 @@ describe("the PDF report", () => {
       "12 Oak St", "Purchase and deal analysis", "Returns and key numbers", "Cash at closing", "Cash after closing", "Max offer for a 15% return",
       "If things go wrong", "Financing detail", "Holding costs detail", "Buying costs detail", "Selling costs detail", "Offer suggestions", "Map of the whole flip",
       "Property and project", "Rehab estimate", "Rehab: kitchen", "Cabinets", "$14,000", "Description and notes", "Corner lot.", "How each number is worked out",
-      "Bishoy 615-336-9846", "Mark 615-554-1033", "Estimates only.",
+      "M&B Development", "Bishoy 615-336-9846", "Mark 615-554-1033", "Estimates only.",
     ]) expect(text, part).toContain(part);
+    expect(text).not.toMatch(/&amp;|Renovations/);
   });
 
   it("shows the headline figures", () => {

@@ -224,6 +224,7 @@ summary {
   border-bottom: 3px solid transparent;
   font-weight: 600;
   text-decoration: none;
+  white-space: nowrap;
 }
 
 .switcher a:hover {
@@ -254,15 +255,25 @@ summary {
   }
 
   .switcher {
+    gap: 4px;
+  }
+
+  .switcher a {
+    padding-inline: 12px;
+  }
+
+  .switcher-more {
+    display: inline;
+  }
+}
+
+@media (min-width: 860px) {
+  .switcher {
     gap: 8px;
   }
 
   .switcher a {
     padding-inline: 16px;
-  }
-
-  .switcher-more {
-    display: inline;
   }
 }
 

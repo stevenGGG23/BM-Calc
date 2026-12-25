@@ -15,7 +15,7 @@ export function SiteHeader() {
       <div className="wrap">
         <Link href="/" className="site-logo" aria-label={`${brand.name}, home`}>
           {/* eslint-disable-next-line @next/next/no-img-element -- small SVG files gain nothing from next/image */}
-          <img src={brand.logo.horizontal} alt="" width={188} height={40} />
+          <img src={brand.logo.horizontal} alt="" width={brand.logo.width} height={brand.logo.height} />
         </Link>
         <nav className="switcher" aria-label="Calculators">
           {calculators.map(({ id, path, label, more }) => {

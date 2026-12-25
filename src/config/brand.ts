@@ -3,8 +3,9 @@
  * public/logo with the same names, then run `npm run images`.
  */
 export const brand = {
-  name: "BM Renovations",
-  shortName: "BM Flip",
+  name: "M&B Development",
+  /** Goes under the icon on a phone's home screen, where there is room for about 12 letters. */
+  shortName: "M&B Flip",
   description:
     "Free house flip calculators. See your profit, the cash you need, the rehab cost and the most you should pay, then download it all as a PDF.",
   logo: {
@@ -12,6 +13,9 @@ export const brand = {
     horizontalWhite: "/logo/logo-horizontal-white.svg",
     mark: "/logo/mark.svg",
     forPdf: "/logo/logo-horizontal-white.png",
+    /** How big the horizontal logo is on screen. Update the width if a new logo has a different shape. */
+    width: 209,
+    height: 40,
   },
   contacts: [
     { name: "Bishoy", phone: "615-336-9846" },

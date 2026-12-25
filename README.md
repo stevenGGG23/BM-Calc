@@ -1,4 +1,4 @@
-# BM Renovations house flip calculators
+# M&B Development house flip calculators
 
 Three calculators for working out a house flip, made to be used on a phone at the house or on a laptop at a desk:
 
@@ -63,7 +63,7 @@ There are no secrets or keys to set.
 | The repair items on the Rehab estimator | `src/config/rehab-items.ts` |
 | The words behind the "i" buttons | `src/config/terms.ts` |
 | What counts as green, orange or red | `src/lib/rating.ts`, and `ringMeaning` in `src/config/terms.ts` |
-| Logo | Replace the files in `public/logo`, keep their names, then run `npm run images` to remake the browser icons and link preview |
+| Logo | Replace the files in `public/logo`, keep their names, then run `npm run images` to remake the browser icons and link preview. If the new logo is wider or narrower, change its width in `src/config/brand.ts` too |
 
 ## How it is built
 

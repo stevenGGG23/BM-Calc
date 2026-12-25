@@ -6,7 +6,7 @@ const VERSION = "__VERSION__";
 const PAGES = ["__PAGES__"];
 const FILES = ["__FILES__"];
 
-const STORE = `bm-${VERSION}`;
+const STORE = `house-flip-${VERSION}`;
 const SLOW_MS = 3000;
 
 self.addEventListener("install", (event) => {
@@ -18,7 +18,7 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   const removeOldVersions = async () => {
     const names = await caches.keys();
-    await Promise.all(names.filter((name) => name.startsWith("bm-") && name !== STORE).map((name) => caches.delete(name)));
+    await Promise.all(names.filter((name) => name.startsWith("house-flip-") && name !== STORE).map((name) => caches.delete(name)));
     await self.clients.claim();
   };
   event.waitUntil(removeOldVersions());

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { brand } from "../../src/config/brand";
 import { answer, example, open, pages, tryExample } from "./helpers";
 
 test("no console errors on any page", async ({ page }) => {
@@ -19,7 +20,7 @@ test.describe("checked once", () => {
     test(`${path} has its own title, description and link preview`, async ({ page, request }) => {
       await page.goto(path);
       const content = (selector: string) => page.locator(selector).first().getAttribute("content");
-      expect(await page.title()).toMatch(/BM Renovations$/);
+      expect(await page.title()).toMatch(/ \| M&B Development$/);
       expect((await content('meta[name="description"]'))!.length).toBeGreaterThan(50);
       expect(await content('meta[property="og:title"]')).toBe(await page.title());
       expect(await content('meta[name="twitter:card"]')).toBe("summary_large_image");
@@ -45,6 +46,29 @@ test.describe("checked once", () => {
     expect(links).toEqual(["tel:+16153369846", "tel:+16155541033", ...pages, "https://www.instagram.com/developmentbymb/", "https://www.tiktok.com/@developmentbymb"]);
     await footer.getByRole("link", { name: "Cash to close" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cash to close calculator");
+  });
+
+  test("the & in the name is never shown as code", async ({ page, request }) => {
+    for (const path of [...pages, "/no-such-page"]) {
+      // In the page source it has to be written "&amp;" once. Written twice, people would see "&amp;".
+      const source = await (await request.get(path)).text();
+      expect(source, path).toContain("M&amp;B Development");
+      expect(source, path).not.toMatch(/&amp;(amp|#38|#x26);/i);
+
+      await page.goto(path);
+      const read = await page.evaluate(() => ({
+        shown: document.body.innerText,
+        spoken: [...document.querySelectorAll("[alt], [aria-label], [title]")].flatMap((part) => ["alt", "aria-label", "title"].map((name) => part.getAttribute(name) ?? "")),
+        tags: [...document.querySelectorAll("meta[content]")].map((tag) => tag.getAttribute("content")!),
+      }));
+      expect([read.shown, ...read.spoken, ...read.tags, await page.title()].filter((text) => /&\w+;|&#/.test(text)), path).toEqual([]);
+      expect(read.spoken).toContain(brand.name);
+    }
+    await page.goto("/");
+    for (const tag of ['meta[property="og:site_name"]', 'meta[property="og:title"]', 'meta[property="og:image:alt"]', 'meta[name="twitter:title"]', 'meta[name="application-name"]'])
+      expect(await page.locator(tag).first().getAttribute("content"), tag).toContain("M&B Development");
+    const manifest = await (await request.get("/manifest.webmanifest")).json();
+    expect([manifest.name, manifest.short_name]).toEqual(["M&B Development house flip calculators", "M&B Flip"]);
   });
 
   test("icons and manifest are all there", async ({ page, request }) => {

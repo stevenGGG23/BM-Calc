@@ -197,8 +197,10 @@ class Report {
   addTop(title: string, facts: string, logo: Uint8Array | null, figures: [string, string][], rating: Rating | null) {
     const { doc } = this;
     doc.setFillColor(navy).rect(0, 0, PAGE.width, 78, "F");
-    if (logo) doc.addImage(logo, "PNG", MARGIN, 21, 170, 36);
-    else {
+    if (logo) {
+      const { width, height } = doc.getImageProperties(logo);
+      doc.addImage(logo, "PNG", MARGIN, 21, (36 * width) / height, 36);
+    } else {
       this.font(18, "#FFFFFF", true);
       doc.text(brand.name, MARGIN, 45);
     }

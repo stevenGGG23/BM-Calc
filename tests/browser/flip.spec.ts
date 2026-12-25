@@ -167,7 +167,7 @@ test("tells people when their numbers cannot be saved", async ({ page }) => {
 });
 
 test("damaged saved numbers give a blank calculator", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("bm.flip", "{oops"));
+  await page.addInitScript(() => localStorage.setItem("house-flip", "{oops"));
   await open(page);
   await expect(answer(page)).toHaveText("$0");
 });

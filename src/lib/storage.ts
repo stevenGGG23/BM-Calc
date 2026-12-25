@@ -7,7 +7,7 @@ import { readDeal } from "./saved-deal";
  * They are saved twice. The copy that belongs to this tab lets two tabs hold two different houses. The
  * shared copy brings the latest numbers back after the tab is closed.
  */
-export const SAVED_AS = "bm.flip";
+export const SAVED_AS = "house-flip";
 const VERSION = 1;
 
 export type SaveProblem = "full" | "blocked";

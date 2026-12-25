@@ -12,7 +12,7 @@ export function SiteFooter() {
       <div className="wrap">
         <div className="footer-brand">
           {/* eslint-disable-next-line @next/next/no-img-element -- small SVG files gain nothing from next/image */}
-          <img src={brand.logo.horizontalWhite} alt={brand.name} width={188} height={40} loading="lazy" />
+          <img src={brand.logo.horizontalWhite} alt={brand.name} width={brand.logo.width} height={brand.logo.height} loading="lazy" />
           <p>Free house flip calculators. Your numbers stay on your own device.</p>
         </div>
 
