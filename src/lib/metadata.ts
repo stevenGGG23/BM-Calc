@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { brand } from "@/config/brand";
 
 const previewImage = {
-  url: "/og.png",
+  url: "/og-v2.png",
   width: 1200,
   height: 630,
   alt: `${brand.name}. House flip profit, cash and max offer.`,
