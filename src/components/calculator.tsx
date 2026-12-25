@@ -5,33 +5,86 @@ import { useEffect, useState, type ReactNode } from "react";
 import { isBlank } from "@/lib/saved-deal";
 import { showExample, startOver, undo, useApp, useDeal } from "@/lib/store";
 
-/** Makes one report from all three calculators. The PDF code is large, so it loads on the first press. */
+type Format = "pdf" | "xlsx" | "csv";
+
+const FORMAT_KEY = "download-format";
+
+function savedFormat(): Format {
+  try {
+    const v = localStorage.getItem(FORMAT_KEY);
+    if (v === "xlsx" || v === "csv") return v;
+  } catch {}
+  return "pdf";
+}
+
 function DownloadButton() {
   const { deal, numbers } = useDeal();
-  const [state, setState] = useState<"ready" | "working" | "blank" | "failed">("ready");
-  const download = async () => {
+  const [format, setFormat] = useState<Format>("pdf");
+  const [state, setState] = useState<"ready" | "working" | "failed" | "blank">("ready");
+
+  useEffect(() => { setFormat(savedFormat()); }, []);
+
+  const run = async (fmt: Format) => {
     if (isBlank(deal)) return setState("blank");
     setState("working");
     try {
-      const { downloadReport } = await import("@/lib/pdf");
-      await downloadReport(deal, numbers);
+      if (fmt === "pdf") {
+        const { downloadReport } = await import("@/lib/pdf");
+        await downloadReport(deal, numbers);
+      } else if (fmt === "xlsx") {
+        const { downloadExcel } = await import("@/lib/excel");
+        await downloadExcel(deal, numbers);
+      } else {
+        const { downloadCsv } = await import("@/lib/csv");
+        downloadCsv(deal, numbers);
+      }
       setState("ready");
     } catch {
       setState("failed");
     }
   };
+
+  const pick = (fmt: Format) => {
+    setFormat(fmt);
+    try { localStorage.setItem(FORMAT_KEY, fmt); } catch {}
+  };
+
   const message = {
     ready: "",
-    working: "Making your PDF",
+    working: "Preparing\u2026",
     blank: isBlank(deal) ? "Type in some numbers first, then download the report." : "",
-    failed: "The PDF could not be made. Check your connection and try again.",
+    failed: "Could not create the file. Check your connection and try again.",
   }[state];
+
+  const busy = state === "working";
+
   return (
     <>
-      <button type="button" className="button button-main" disabled={state === "working"} onClick={download}>
-        <Download aria-hidden size={18} />
-        Download PDF
-      </button>
+      <div className="fmt-pick">
+        <div className="fmt-select-wrap">
+          <select
+            className="fmt-select"
+            value={format}
+            aria-label="Download format"
+            onChange={(e) => pick(e.target.value as Format)}
+          >
+            <option value="pdf">PDF</option>
+            <option value="xlsx">Excel</option>
+            <option value="csv">CSV</option>
+          </select>
+          <ChevronDown className="fmt-select-arrow" aria-hidden size={16} />
+        </div>
+        <button
+          type="button"
+          className="button button-main fmt-pick-download"
+          disabled={busy}
+          onClick={() => run(format)}
+          aria-label={`Download as ${format.toUpperCase()}`}
+        >
+          <Download aria-hidden size={18} />
+          Download
+        </button>
+      </div>
       <p className="band-message" role="status">
         {message}
       </p>

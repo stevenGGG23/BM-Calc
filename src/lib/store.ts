@@ -85,7 +85,7 @@ export function updateRehabItem(item: string, cost: Num): void {
 }
 
 /** Swaps in a whole new set of numbers. Undo brings the old ones back. */
-function replaceAll(deal: Deal): void {
+export function replaceAll(deal: Deal): void {
   const { deal: old, past, round } = currentState();
   lastEdit = { field: "", at: 0 };
   put(deal, { past: [...past, old].slice(-HISTORY_LIMIT), round: round + 1 });

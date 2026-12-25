@@ -1,12 +1,12 @@
 "use client";
 
-import { Calculator, Hammer, KeyRound } from "lucide-react";
+import { Calculator, Hammer, KeyRound, Wallet } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { brand } from "@/config/brand";
 import { calculators } from "@/config/calculators";
 
-const icons = { flip: Calculator, rehab: Hammer, cash: KeyRound };
+const icons = { flip: Calculator, rehab: Hammer, cash: KeyRound, oop: Wallet };
 
 export function SiteHeader() {
   const pathname = usePathname();

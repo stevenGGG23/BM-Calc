@@ -3,7 +3,8 @@ import { expect, test, type Page } from "@playwright/test";
 import { answer, example, field, open, switchTo, tryExample } from "./helpers";
 
 async function downloadPdf(page: Page) {
-  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download PDF" }).click()]);
+  // The select defaults to PDF; click the Download button
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: /Download as PDF/i }).click()]);
   const file = await readFile(await download.path());
   expect(file.subarray(0, 5).toString()).toBe("%PDF-");
   expect(file.length).toBeGreaterThan(20_000);
@@ -188,7 +189,7 @@ test("odd things people type never break the page", async ({ page }) => {
 
 test("downloading with nothing typed in explains what to do", async ({ page }) => {
   await open(page);
-  await page.getByRole("button", { name: "Download PDF" }).click();
+  await page.getByRole("button", { name: /Download as PDF/i }).click();
   await expect(page.getByText("Type in some numbers first, then download the report.")).toBeVisible();
   await field(page, "Purchase price").fill("100,000");
   await expect(page.getByText("Type in some numbers first")).toBeHidden();

@@ -80,19 +80,21 @@ describe("guide, section 7: interest only on drawn money", () => {
 });
 
 describe("loan sizing", () => {
-  it("cuts the purchase loan first when the ARV cap applies, and says so", () => {
+  it("fills purchase first when the ARV cap applies, rehab gets the rest, and says so", () => {
+    // dealB: price 241,000 * 90% = 216,900; rehab 100,000 * 100%; maxLoan = 526,000 * 50% = 263,000
     const r = calcFlip({ ...dealB, loans: [{ ...dealB.loans[0], maxPctOfArv: 0.5 }] });
     money(r.loan, 263_000);
-    money(r.rehabLoan, 100_000);
-    money(r.purchaseLoan, 163_000);
+    money(r.purchaseLoan, 216_900); // purchase fills fully (216,900 < 263,000)
+    money(r.rehabLoan, 46_100);     // rehab gets the remainder (263,000 - 216,900)
     expect(r.loans[0].limitedBy).toBe("arvCap");
     expect(calcFlip(dealB).loans[0].limitedBy).toBeNull();
   });
 
-  it("cuts the rehab loan only once the purchase loan is gone", () => {
+  it("purchase takes all available cap capacity when the cap is very tight", () => {
+    // maxLoan = 526,000 * 10% = 52,600; purchase gets all of it, rehab gets nothing
     const r = calcFlip({ ...dealB, loans: [{ ...dealB.loans[0], maxPctOfArv: 0.1 }] });
-    money(r.purchaseLoan, 0);
-    money(r.rehabLoan, 52_600);
+    money(r.purchaseLoan, 52_600);
+    money(r.rehabLoan, 0);
   });
 
   it("supports percent of ARV and percent of purchase price", () => {

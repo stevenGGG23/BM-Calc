@@ -9,9 +9,9 @@ export const brand = {
   description:
     "Free house flip calculators. See your profit, the cash you need, the rehab cost and the most you should pay, then download it all as a PDF.",
   logo: {
-    horizontal: "/logo/logo-horizontal.svg",
-    horizontalWhite: "/logo/logo-horizontal-white.svg",
-    mark: "/logo/mark.svg",
+    horizontal: "/logo/logo-horizontal.svg?v=2",
+    horizontalWhite: "/logo/logo-horizontal-white.svg?v=2",
+    mark: "/logo/mark.svg?v=2",
     forPdf: "/logo/logo-horizontal-white.png",
     /** How big the horizontal logo is on screen. Update the width if a new logo has a different shape. */
     width: 209,
@@ -25,7 +25,7 @@ export const brand = {
     { app: "Instagram", handle: "@developmentbymb", url: "https://www.instagram.com/developmentbymb/" },
     { app: "TikTok", handle: "@developmentbymb", url: "https://www.tiktok.com/@developmentbymb" },
   ],
-  colors: { navy: "#16324F", white: "#FFFFFF" },
+  colors: { navy: "#101012", gold: "#F2AA3B", white: "#FFFFFF" },
 } as const;
 
 export const disclaimer =
