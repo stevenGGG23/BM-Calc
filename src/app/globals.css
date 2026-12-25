@@ -212,7 +212,7 @@ summary {
 
 .switcher {
   display: grid;
-  grid-template-columns: repeat(3, auto);
+  grid-template-columns: repeat(4, auto);
   justify-content: space-between;
 }
 
@@ -257,11 +257,11 @@ summary {
   }
 
   .switcher {
-    gap: 4px;
+    gap: 2px;
   }
 
   .switcher a {
-    padding-inline: 12px;
+    padding-inline: 8px;
   }
 
   .switcher-more {
@@ -269,7 +269,7 @@ summary {
   }
 }
 
-@media (min-width: 860px) {
+@media (min-width: 960px) {
   .switcher {
     gap: 8px;
   }
