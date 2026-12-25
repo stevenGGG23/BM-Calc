@@ -51,9 +51,15 @@ export function InfoTip({ term, more }: { term: TermId; /** One more thing to sa
     };
     document.addEventListener("keydown", onKey, true);
     document.addEventListener("pointerdown", onPress);
-    window.addEventListener("scroll", hide, true);
-    window.addEventListener("resize", hide);
+    // Delay scroll/resize so a scroll or viewport resize caused by the tap that
+    // opened the bubble (e.g. Android Chrome hiding its navigation bar) does not
+    // immediately close it.
+    const timer = setTimeout(() => {
+      window.addEventListener("scroll", hide, true);
+      window.addEventListener("resize", hide);
+    }, 100);
     return () => {
+      clearTimeout(timer);
       document.removeEventListener("keydown", onKey, true);
       document.removeEventListener("pointerdown", onPress);
       window.removeEventListener("scroll", hide, true);
