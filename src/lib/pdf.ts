@@ -93,7 +93,7 @@ class Report {
 
   private titleBar(title: string, x: number, top: number, width: number, total?: string) {
     this.doc.setFillColor(blue).rect(x, top, width, BAR, "F");
-    this.font(9, "#FFFFFF", true);
+    this.font(9, navy, true);
     this.doc.text(printable(title), x + 8, top + 12.2);
     if (total) this.doc.text(total, x + width - 8, top + 12.2, { align: "right" });
   }
