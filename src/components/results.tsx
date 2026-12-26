@@ -125,7 +125,7 @@ function TableBody({ table: { title, columns, rows, note }, onPoint }: { table: 
   );
 }
 
-/** A table under a blue title bar. `folded` starts it closed, for detail most people only need sometimes. */
+/** A table under a black title bar. `folded` starts it closed, for detail most people only need sometimes. */
 export function ResultTable({
   table,
   icon: Icon,

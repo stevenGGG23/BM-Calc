@@ -25,10 +25,24 @@ jobs:
       - run: npm run typecheck
       - run: npm test
 
+  database:
+    name: Database rules on a new, empty database
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+          cache: npm
+      - run: npm ci
+      - run: npx supabase start
+      - run: npm run test:database
+
   browsers:
     name: Build and browser tests (${{ matrix.device }})
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -43,6 +57,8 @@ jobs:
           node-version-file: package.json
           cache: npm
       - run: npm ci
+      - run: npx supabase start
+      - run: npm run use-local-database
       - run: npm run build
       - run: npx playwright install --with-deps ${{ matrix.browser }}
       - run: npm run test:browser -- --project=${{ matrix.device }}

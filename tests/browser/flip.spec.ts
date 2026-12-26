@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
-import { expect, test, type Page } from "@playwright/test";
-import { answer, example, field, open, switchTo, tryExample } from "./helpers";
+import type { Page } from "@playwright/test";
+import { answer, example, expect, field, open, switchTo, test, tryExample } from "./helpers";
 
 async function downloadPdf(page: Page) {
   // The select defaults to PDF; click the Download button
@@ -196,20 +196,29 @@ test("downloading with nothing typed in explains what to do", async ({ page }) =
   expect(await downloadPdf(page)).toBe("house-flip-report.pdf");
 });
 
-test("tells people when their numbers cannot be saved", async ({ page }) => {
+test("tells people when their numbers cannot be saved anywhere", async ({ page }) => {
   await page.addInitScript(() => {
     Storage.prototype.setItem = () => {
       throw new DOMException("No room", "QuotaExceededError");
     };
   });
   await open(page);
+  await page.route("**/api/houses/*", (route) => route.abort());
   await field(page, "Purchase price").fill("100,000");
-  await expect(page.getByText("Your numbers are not being saved.")).toBeVisible();
-  await expect(page.getByText("This browser is out of storage space.")).toBeVisible();
+  await expect(page.getByText("Your numbers are not saved yet.")).toBeVisible();
+  await expect(page.getByText("this browser does not keep data")).toBeVisible();
+  await page.unroute("**/api/houses/*");
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.locator(".house-bar-state")).toHaveText("Saved");
 });
 
-test("damaged saved numbers give a blank calculator", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("house-flip", "{oops"));
+test("damaged saved numbers on this device do no harm", async ({ page, student }) => {
+  await page.addInitScript((person) => {
+    localStorage.setItem("house-flip", "{oops");
+    localStorage.setItem(`unsaved:${person}:old-tab:not-a-house`, "{oops");
+  }, student.id);
   await open(page);
   await expect(answer(page)).toHaveText("$0");
+  await field(page, "Purchase price").fill("100,000");
+  await expect(page.locator(".house-bar-state")).toHaveText("Saved");
 });

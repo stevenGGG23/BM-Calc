@@ -1,13 +1,13 @@
 "use client";
 
 import { Bath, ClipboardList, CookingPot, Hammer, HousePlus, PaintRoller, Zap, type LucideIcon } from "lucide-react";
-import Link from "next/link";
 import { useState } from "react";
 import { rehabCategories, type RehabCategory } from "@/config/rehab-items";
 import { formatMoney, formatRate } from "@/lib/format";
-import { updateDeal, updateRehabItem, useApp, useDeal } from "@/lib/store";
+import { useApp, useDeal, useStore } from "@/lib/store";
 import { rehabItemTables, rehabTable } from "@/lib/tables";
 import { Calculator } from "./calculator";
+import { CalculatorLink } from "./calculator-link";
 import { DealNumber, NumberField } from "./fields";
 import { AnswerCard, ResultTable, Tiles } from "./results";
 
@@ -22,6 +22,7 @@ const icons: Record<RehabCategory["id"], LucideIcon> = {
 
 export function RehabCalculator() {
   const { deal, numbers } = useDeal();
+  const { updateDeal, updateRehabItem } = useStore();
   const { rehab, rating } = numbers;
   const round = useApp((app) => app.round);
   const [open, setOpen] = useState<RehabCategory["id"]>("outside");
@@ -112,7 +113,7 @@ export function RehabCalculator() {
         </div>
         <p className="help">
           Type a price for each job that applies and skip the rest. The total goes straight to the{" "}
-          <Link href="/">Flip calculator</Link>.
+          <CalculatorLink path="/">Flip calculator</CalculatorLink>.
         </p>
       </section>
     </Calculator>

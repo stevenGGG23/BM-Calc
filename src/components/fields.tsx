@@ -4,7 +4,7 @@ import { useRef, useState, type ReactNode } from "react";
 import type { TermId } from "@/config/terms";
 import type { Deal, Num, NumberKey } from "@/lib/deal";
 import { parseNumber } from "@/lib/format";
-import { updateDeal, useApp } from "@/lib/store";
+import { useApp, useStore } from "@/lib/store";
 import { InfoTip } from "./info-tip";
 
 /** Beyond this, a number is far more likely to be a slip of the thumb than a house price. */
@@ -168,6 +168,7 @@ export function DealNumber({ name, ...field }: FieldProps & { name: NumberKey; k
   const value = useApp((app) => app.deal[name]);
   const isDefault = useApp((app) => app.deal.defaults.includes(name));
   const round = useApp((app) => app.round);
+  const { updateDeal } = useStore();
   return (
     <NumberField
       key={round}
@@ -189,6 +190,7 @@ export function DealText({
   ...field
 }: FieldProps & { name: TextKey; type?: "text" | "date" | "long"; autoComplete?: string }) {
   const value = useApp((app) => app.deal[name]);
+  const { updateDeal } = useStore();
   const shared = {
     id: name,
     value,
@@ -214,23 +216,17 @@ export function DealText({
   );
 }
 
-type ChoiceKey = "occupied" | "loanBasis" | "interestOn" | "titleBase" | "targetKind";
-
-export function DealSelect<Key extends ChoiceKey>({
-  name,
+/** A menu with a few set answers. */
+export function SelectField<Value extends string>({
+  value,
   options,
-  ...field
-}: FieldProps & { name: Key; options: { value: Deal[Key]; label: string }[] }) {
-  const value = useApp((app) => app.deal[name]);
+  onChange,
+  ...common
+}: Common & { value: Value; options: { value: Value; label: string }[]; onChange: (value: Value) => void }) {
   return (
-    <FieldFrame id={name} {...field}>
+    <FieldFrame {...common}>
       <div className="field-box field-select">
-        <select
-          id={name}
-          value={value}
-          aria-describedby={describedBy(name, field)}
-          onChange={(event) => updateDeal({ [name]: event.target.value })}
-        >
+        <select id={common.id} value={value} aria-describedby={describedBy(common.id, common)} onChange={(event) => onChange(event.target.value as Value)}>
           {options.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
@@ -240,4 +236,15 @@ export function DealSelect<Key extends ChoiceKey>({
       </div>
     </FieldFrame>
   );
+}
+
+type ChoiceKey = "occupied" | "loanBasis" | "interestOn" | "titleBase" | "targetKind";
+
+export function DealSelect<Key extends ChoiceKey>({
+  name,
+  ...field
+}: FieldProps & { name: Key; options: { value: Deal[Key]; label: string }[] }) {
+  const value = useApp((app) => app.deal[name]);
+  const { updateDeal } = useStore();
+  return <SelectField<Deal[Key]> id={name} value={value} onChange={(next) => updateDeal({ [name]: next })} {...field} />;
 }

@@ -1,14 +1,15 @@
 # M&B Development house flip calculators
 
-Three calculators for working out a house flip, made to be used on a phone at the house or on a laptop at a desk:
+A private tool for students of a paid course. Four calculators for working out a house flip, made to be used on a phone at the house or on a laptop at a desk:
 
 | Page | What it answers |
 |---|---|
 | Flip calculator (`/`) | What is the profit, how much cash does it take, and what is the most to pay? |
 | Rehab estimator (`/rehab`) | What will the repairs cost, item by item? |
 | Cash to close (`/cash-to-close`) | How much money is needed on closing day, and how much after it? |
+| Out of pocket (`/out-of-pocket`) | How much of our own cash goes in before the loan covers it? |
 
-They share one set of numbers, so nothing has to be typed twice. **Try an example** fills in a made-up house to show how it works.
+The first three share one house, so nothing has to be typed twice. **Try an example** fills in a made-up house to show how it works.
 
 The main box on each page has a thin colored ring that compares the flip with the target:
 
@@ -20,9 +21,15 @@ The main box on each page has a thin colored ring that compares the flip with th
 
 On the flip calculator, a colored bar shows where the sale price goes. Point at a color, or tap it on a phone, to see its share.
 
-**Download PDF** puts the results of all three in one report, with six suggested offers and a map of where the money goes.
+**Download** gives a PDF, Excel or CSV file. The PDF puts the results of all three in one report, with six suggested offers and a map of where the money goes.
 
-There are no accounts and no database. The numbers stay in the visitor's own browser and are never sent anywhere.
+## Who can see what
+
+Every page needs a login except the sign-in page, and only admins can make logins. An account is a company with one or more people, who share its houses. No company can see another's.
+
+The rules are in the database itself (`supabase/migrations`), so they hold even for someone who goes around the site. They check the person, their company and their sign-in on every request, so kicking someone out works right away.
+
+What someone types is kept in their browser until the database has confirmed it, so losing signal loses nothing.
 
 ## Run it
 
@@ -30,10 +37,13 @@ You need [Node.js 24](https://nodejs.org).
 
 ```bash
 npm install
+npx supabase start
+npm run use-local-database
+npm run fake-data
 npm run dev
 ```
 
-Then open http://localhost:3000.
+Then open http://localhost:3000. `fake-data` prints who you can sign in as. The database runs on your own computer, and needs [Docker](https://www.docker.com).
 
 ## Test it
 
@@ -41,20 +51,17 @@ Then open http://localhost:3000.
 |---|---|
 | `npm run lint` | Code problems, and that there are no emoji anywhere in the project |
 | `npm run typecheck` | Types |
-| `npm test` | The math, saved numbers and the PDF |
+| `npm test` | The math, saved numbers and the downloads |
+| `npm run test:database` | Talks to the database directly, to prove that companies cannot reach each other and that kicked out means out |
 | `npm run build && npm run test:browser` | The real site in Safari's and Chrome's engines, at phone and laptop sizes |
 
-The browser tests need their browsers once: `npx playwright install chromium webkit`.
+The last two need `npx supabase start` and `npm run use-local-database`. They refuse to run on a real project. The browser tests need their browsers once: `npx playwright install chromium webkit`.
 
 GitHub runs all of these on every push. See `.github/workflows/ci.yml`.
 
-## Put it online with Vercel
+## Put it online
 
-1. In Vercel, choose **Add New**, then **Project**, and import this repository. Leave every setting as it is.
-2. Press **Deploy**.
-3. If you add your own domain, go to **Settings**, then **Environment Variables**, and add `NEXT_PUBLIC_SITE_URL` with the full address, such as `https://example.com`. Then redeploy. Link previews use it. Without it they use the project's `vercel.app` address.
-
-There are no secrets or keys to set.
+[SETUP.md](SETUP.md) has every step, for a new Supabase project and for moving to another one. [ADMIN_GUIDE.md](ADMIN_GUIDE.md) is for whoever looks after the accounts.
 
 ## Change things
 
@@ -65,21 +72,26 @@ There are no secrets or keys to set.
 | The repair items on the Rehab estimator | `src/config/rehab-items.ts` |
 | The words behind the "i" buttons | `src/config/terms.ts` |
 | What counts as green, orange or red | `src/lib/rating.ts`, and `ringMeaning` in `src/config/terms.ts` |
+| Storage limits and the 70 percent warning | `src/config/plans.ts` |
 | Logo | Replace the files in `public/logo`, keep their names, then run `npm run images` to remake the browser icons and link preview. If the new logo is wider or narrower, change its width in `src/config/brand.ts` too |
 
 ## How it is built
 
-[Next.js](https://nextjs.org), React and TypeScript. Every page is static, and all the math runs in the browser.
+[Next.js](https://nextjs.org), React and TypeScript, with [Supabase](https://supabase.com) for logins and data. All the math runs in the browser.
 
 ```
 src/
-  app/          The three pages, error pages, icons and styles
+  app/          The pages, the requests they send (app/api), icons and styles
   components/   What is on screen
   config/       Text and settings, listed above
   lib/calc/     The math, with no page code in it
-  lib/          Shared numbers, ratings, result tables, saving, and the PDF
-  service-worker.js   Keeps the site working with no signal
-tests/          Math, PDF and saved data
+  lib/          Shared numbers, ratings, result tables, saving, and the downloads
+  lib/server/   What runs on the server: sign-in checks, admin actions, the daily cleanup
+  proxy.ts      Turns away anyone who is not signed in, before a page starts
+supabase/migrations/  Every table, rule and function
+scripts/      First admin, setup check, fake data
+tests/          Math, downloads and saved data
+tests/database/ The rules in the database
 tests/browser/  The real site in real browsers
 ```
 

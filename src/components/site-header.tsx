@@ -1,36 +1,57 @@
 "use client";
 
-import { Calculator, Hammer, KeyRound, Wallet } from "lucide-react";
+import { Calculator, CircleUser, Hammer, House, KeyRound, ShieldCheck, Wallet } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { brand } from "@/config/brand";
 import { calculators } from "@/config/calculators";
+import { CalculatorLink } from "./calculator-link";
 
 const icons = { flip: Calculator, rehab: Hammer, cash: KeyRound, oop: Wallet };
+const places = [
+  { path: "/houses", label: "Houses", icon: House },
+  { path: "/admin", label: "Admin", icon: ShieldCheck },
+  { path: "/account", label: "Account", icon: CircleUser },
+];
 
-export function SiteHeader() {
+export function SiteHeader({ signedIn, admin }: { signedIn: boolean; admin: boolean }) {
   const pathname = usePathname();
+  const current = (path: string) => (path === pathname ? "page" : undefined);
   return (
     <header className="site-header">
       <div className="wrap">
-        <Link href="/" className="site-logo" aria-label={`${brand.name}, home`}>
+        <Link href={signedIn ? "/" : "/sign-in"} prefetch={false} className="site-logo" aria-label={`${brand.name}, home`}>
           {/* eslint-disable-next-line @next/next/no-img-element -- small SVG files gain nothing from next/image */}
           <img src={brand.logo.horizontal} alt="" width={brand.logo.width} height={brand.logo.height} />
         </Link>
-        <nav className="switcher" aria-label="Calculators">
-          {calculators.map(({ id, path, label, more }) => {
-            const Icon = icons[id];
-            return (
-              <Link key={id} href={path} aria-current={path === pathname ? "page" : undefined}>
-                <Icon aria-hidden size={18} />
-                <span>
-                  {label}
-                  {more && <span className="switcher-more">{more}</span>}
-                </span>
-              </Link>
-            );
-          })}
-        </nav>
+        {signedIn && (
+          <>
+            <nav className="switcher" aria-label="Calculators">
+              {calculators.map(({ id, path, label, more }) => {
+                const Icon = icons[id];
+                return (
+                  <CalculatorLink key={id} path={path} aria-current={current(path)}>
+                    <Icon aria-hidden size={18} />
+                    <span>
+                      {label}
+                      {more && <span className="switcher-more">{more}</span>}
+                    </span>
+                  </CalculatorLink>
+                );
+              })}
+            </nav>
+            <nav className="places" aria-label="Your account">
+              {places
+                .filter(({ path }) => admin || path !== "/admin")
+                .map(({ path, label, icon: Icon }) => (
+                  <Link key={path} href={path} prefetch={false} aria-current={current(path)} className={path === "/admin" ? "places-admin" : undefined}>
+                    <Icon aria-hidden size={18} />
+                    {label}
+                  </Link>
+                ))}
+            </nav>
+          </>
+        )}
       </div>
     </header>
   );

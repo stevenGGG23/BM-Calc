@@ -129,3 +129,33 @@ export function readDeal(source: unknown): Deal | null {
   }
   return deal as unknown as Deal;
 }
+
+/** The same checks for only the fields someone changed. Anything else that was sent is left out. */
+export function readChanges(source: unknown): Partial<Deal> {
+  if (!isObject(source)) return {};
+  const clean = readDeal({ arv: null, ...source });
+  const changes = Object.entries(clean ?? {}).filter(([field]) => field in source);
+  const items = isObject(source.rehabItems) ? source.rehabItems : {};
+  return Object.fromEntries(
+    changes.map(([field, value]) => [field, field === "rehabItems" ? Object.fromEntries(Object.entries(value as Deal["rehabItems"]).filter(([item]) => item in items)) : value]),
+  );
+}
+
+/** What is different between two versions of a deal, down to the single repair item. */
+export function dealChanges(from: Deal, to: Deal): Partial<Deal> {
+  const changes: Partial<Deal> = {};
+  for (const field of Object.keys(to) as (keyof Deal)[]) {
+    if (field === "rehabItems") {
+      const items = Object.keys({ ...from.rehabItems, ...to.rehabItems }).filter((item) => (from.rehabItems[item] ?? null) !== (to.rehabItems[item] ?? null));
+      if (items.length > 0) changes.rehabItems = Object.fromEntries(items.map((item) => [item, to.rehabItems[item] ?? null]));
+    } else if (JSON.stringify(from[field]) !== JSON.stringify(to[field])) Object.assign(changes, { [field]: to[field] });
+  }
+  return changes;
+}
+
+/** Puts changes on top of a deal, the same way the database does. */
+export const withChanges = (deal: Deal, changes: Partial<Deal>): Deal => ({
+  ...deal,
+  ...changes,
+  rehabItems: { ...deal.rehabItems, ...changes.rehabItems },
+});

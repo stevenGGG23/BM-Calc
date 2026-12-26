@@ -6,14 +6,14 @@ import { InstagramIcon, TikTokIcon } from "./social-icons";
 
 const socialIcons = { Instagram: InstagramIcon, TikTok: TikTokIcon };
 
-export function SiteFooter() {
+export function SiteFooter({ signedIn }: { signedIn: boolean }) {
   return (
     <footer className="site-footer on-navy">
       <div className="wrap">
         <div className="footer-brand">
           {/* eslint-disable-next-line @next/next/no-img-element -- small SVG files gain nothing from next/image */}
           <img src={brand.logo.horizontalWhite} alt={brand.name} width={brand.logo.width} height={brand.logo.height} loading="lazy" />
-          <p>Free house flip calculators. Your numbers stay on your own device.</p>
+          <p>House flip calculators for our students. Only the people in your company can see your houses.</p>
         </div>
 
         <section className="footer-call">
@@ -32,19 +32,19 @@ export function SiteFooter() {
           </ul>
         </section>
 
-        <nav className="footer-links" aria-label="Footer">
+        {signedIn && <nav className="footer-links" aria-label="Footer">
           <h2>Calculators</h2>
           <ul>
             {calculators.map(({ id, path, label, more }) => (
               <li key={id}>
-                <Link href={path}>
+                <Link href={path} prefetch={false}>
                   {label}
                   {more}
                 </Link>
               </li>
             ))}
           </ul>
-        </nav>
+        </nav>}
 
         <section className="footer-links">
           <h2>Follow us</h2>

@@ -2,7 +2,7 @@ import type { jsPDF } from "jspdf";
 import type { Numbers } from "./deal";
 import { formatMoney, formatPercent, plainNumber, plural } from "./format";
 import { moneyPath } from "./money-path";
-import { gold, gray, ink, navy } from "./pdf-colors";
+import { gold, gray, ink, navy, soft } from "./pdf-colors";
 import { levelColors } from "./rating";
 
 /**
@@ -18,7 +18,7 @@ const STEP = 70;
 const FORK = 30;
 const SHARE = 50;
 
-const arrowColor = "#4F7392";
+const arrowColor = "#5B5E64";
 
 interface Box {
   x: number;
@@ -101,7 +101,7 @@ export function drawMap(doc: jsPDF, { result, rating }: Numbers, left: number, t
   ];
   parts.forEach(([title, total, lines], i) => {
     const at = steps[i];
-    box(at, "#E4EEF6", arrowColor);
+    box(at, soft, arrowColor);
     write(title, at.x + 8, at.y + 14, 8.5, navy, true);
     figure(total, at, at.y + 30, navy);
     lines
@@ -112,9 +112,9 @@ export function drawMap(doc: jsPDF, { result, rating }: Numbers, left: number, t
       });
   });
   box(sell, gold, gold);
-  write("4. Sell it", sell.x + 8, sell.y + 14, 8.5, "#FFFFFF", true);
-  figure(result.arv, sell, sell.y + 30, "#FFFFFF");
-  write("Sale price (ARV)", sell.x + 8, sell.y + 43, 7, "#FFFFFF");
+  write("4. Sell it", sell.x + 8, sell.y + 14, 8.5, navy, true);
+  figure(result.arv, sell, sell.y + 30, navy);
+  write("Sale price (ARV)", sell.x + 8, sell.y + 43, 7, navy);
   steps.slice(1).forEach((to, i) => {
     const from = steps[i];
     arrow(from.x + from.width, from.y + STEP / 2, to.x, to.y + STEP / 2);
