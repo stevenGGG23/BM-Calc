@@ -333,8 +333,8 @@ export function ExpenseTracker({ person, first, rehab }: { person: string; first
                   {book.bills.length > 0 && (
                     <>
                       <div className="find">
-                        <TextField label="Search" type="search" placeholder="Search bills" value={filter.search} onChange={(event) => setFilter({ ...filter, search: event.target.value })} />
-                        <SelectField<Sort> id="sort" label="Sort" value={sort} onChange={setSort} options={Object.entries(sorts).map(([value, label]) => ({ value: value as Sort, label }))} />
+                        <TextField label="Search" hideLabel type="search" placeholder="Search bills" value={filter.search} onChange={(event) => setFilter({ ...filter, search: event.target.value })} />
+                        <SelectField<Sort> id="sort" label="Sort" hideLabel value={sort} onChange={setSort} options={Object.entries(sorts).map(([value, label]) => ({ value: value as Sort, label }))} />
                         <button type="button" className="button" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}>
                           <SlidersHorizontal aria-hidden size={18} />
                           Filters

@@ -67,7 +67,7 @@ export function useBillDraft(person: string, start: FormStart) {
   });
   const [draft, setDraft] = useState(begin.draft);
   const [kept, setKept] = useState(begin.kept);
-  const [touched, setTouched] = useState(begin.kept || start.draft !== undefined);
+  const [touched, setTouched] = useState(begin.kept || start.draft !== undefined || mode === "copy");
   const [problem, setProblem] = useState("");
   const [files, setFiles] = useState<File[]>(start.files ?? []);
   /** The same id on every try, so a save whose answer got lost is not done twice. A change makes it a new save. */

@@ -486,6 +486,7 @@ function Entry({ person, start, list, focus, onSent }: { person: string; start: 
     toStart();
   };
 
+  const clear = () => state.restart(newDraft(book, today()));
   const total = toCents(draft.total);
   const paid = total === null ? null : paidNow(draft, total);
   const values: Record<Column, string> = {
@@ -515,7 +516,7 @@ function Entry({ person, start, list, focus, onSent }: { person: string; start: 
           event.preventDefault();
           submit();
         }
-        if (event.key === "Escape" && state.touched) state.restart();
+        if (event.key === "Escape" && state.touched) clear();
       }}
     />
   );
@@ -562,7 +563,7 @@ function Entry({ person, start, list, focus, onSent }: { person: string; start: 
               <button type="button" className="button button-main" onClick={submit}>
                 Save bill
               </button>
-              <button type="button" className="button" onClick={() => state.restart()}>
+              <button type="button" className="button" onClick={clear}>
                 Clear
               </button>
               <span className="help">{state.kept ? "This is what you typed before. It was not saved yet." : "Enter saves the bill too."}</span>

@@ -24,7 +24,8 @@ const startBill = async (page: Page) => {
   if (!isTable(page)) await button(page, "Add bill").click();
 };
 /** A box of a new bill, by the name of its column. */
-const typed = (page: Page, label: string) => field(page, isTable(page) ? `New bill: ${label}` : label === "Draw" ? "Draw (optional)" : label);
+const typed = (page: Page, label: string) =>
+  isTable(page) ? field(page, `New bill: ${label}`) : page.locator(".bill-screen").getByLabel(label === "Draw" ? "Draw (optional)" : label, { exact: true });
 const moreDetails = async (page: Page) => (isTable(page) ? button(page, "Details of the new bill") : page.getByText("More details")).click();
 /** What is still owed, exactly as the page says it. */
 const owed = (page: Page, vendor: string) => (isTable(page) ? bill(page, vendor).locator(".col-owe") : bill(page, vendor).locator(".status"));
