@@ -3,13 +3,14 @@
 import { House as HouseIcon, Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { formatMoney } from "@/lib/format";
+import { useEffect, useState } from "react";
+import { formatMoney, plural } from "@/lib/format";
 import { DAYS_TO_RESTORE, daysLeft, houseName, newId, type House } from "@/lib/house";
 import type { Rating } from "@/lib/rating";
 import { newDeal } from "@/lib/saved-deal";
 import { Dialog, Form, TextField, useRefresh, useSend, When } from "./form";
 import { Band, useReady } from "./frame";
+import { BACK, useNews, useRestore } from "./restore-house";
 
 export interface HouseRow extends Omit<House, "deal"> {
   address: string;
@@ -36,14 +37,14 @@ function AddHouse({ onClose }: { onClose: () => void }) {
   );
 }
 
-function DeleteHouse({ house, onClose }: { house: HouseRow; onClose: () => void }) {
+function DeleteHouse({ house, onClose, onDone }: { house: HouseRow; onClose: () => void; onDone: () => void }) {
   const { busy, problem, send } = useSend();
   const refresh = useRefresh();
   const name = houseName(house.address);
   const remove = async ({ typedName }: Record<string, string>) => {
     if (!(await send(`/api/houses/${house.id}`, "PATCH", { deleted: true, typedName }))) return;
     refresh();
-    onClose();
+    onDone();
   };
   return (
     <Dialog title="Delete this house?" onClose={onClose}>
@@ -57,26 +58,37 @@ function DeleteHouse({ house, onClose }: { house: HouseRow; onClose: () => void 
   );
 }
 
-function Restore({ house }: { house: HouseRow }) {
-  const { busy, problem, send } = useSend();
-  const refresh = useRefresh();
+function Restore({ house, onDone }: { house: HouseRow; onDone: () => void }) {
+  const { busy, problem, restore } = useRestore(house.id, onDone);
   const ready = useReady();
   return (
     <li className="row-card">
       <div className="row-main">
         <strong>{houseName(house.address)}</strong>
-        <span className="help">{ready && `Deleted for good in ${daysLeft(house.deletedAt!)} days`}</span>
-        {problem && <span className="field-error">{problem}</span>}
+        <span className="help">{ready && `Deleted for good in ${plural(daysLeft(house.deletedAt!), "day")}`}</span>
+        {problem && (
+          <span className="field-error" role="alert">
+            {problem}
+          </span>
+        )}
       </div>
-      <button
-        type="button"
-        className="button"
-        disabled={busy}
-        onClick={async () => (await send(`/api/houses/${house.id}`, "PATCH", { deleted: false })) && refresh()}
-      >
-        Restore
+      <button type="button" className="button" aria-label={busy ? undefined : `Restore ${houseName(house.address)}`} disabled={busy || !ready} onClick={() => void restore()}>
+        {busy ? "Restoring\u2026" : "Restore"}
       </button>
     </li>
+  );
+}
+
+/** Right after a house was deleted, for whoever did not mean to. */
+function UndoDelete({ house, onDone }: { house: HouseRow; onDone: () => void }) {
+  const { busy, problem, restore } = useRestore(house.id, onDone);
+  return (
+    <div className={problem ? "note save-note is-problem" : "note save-note"} role="status">
+      <p>{problem || `${houseName(house.address)} was deleted.`}</p>
+      <button type="button" className="button" disabled={busy} onClick={() => void restore()}>
+        {busy ? "Restoring\u2026" : "Undo"}
+      </button>
+    </div>
   );
 }
 
@@ -84,10 +96,24 @@ export function HouseList({ company, houses }: { company: string; houses: HouseR
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<HouseRow | null>(null);
   const [search, setSearch] = useState("");
+  const [undo, setUndo] = useState<HouseRow | null>(null);
+  const [news, tell] = useNews();
+  const refresh = useRefresh();
+  const back = (house: HouseRow) => {
+    setUndo(null);
+    refresh();
+    tell(`${houseName(house.address)} ${BACK}`);
+  };
+  useEffect(() => {
+    if (!undo) return;
+    const timer = setTimeout(() => setUndo(null), 15_000);
+    return () => clearTimeout(timer);
+  }, [undo]);
   const wanted = search.trim().toLowerCase();
   const active = houses.filter(({ deletedAt }) => !deletedAt);
   const shown = active.filter(({ address }) => address.toLowerCase().includes(wanted));
-  const deleted = houses.filter(({ deletedAt }) => deletedAt);
+  // Past the 30 days it only waits for the daily cleanup.
+  const deleted = houses.filter(({ deletedAt }) => deletedAt && daysLeft(deletedAt) > 0);
 
   return (
     <div className="shell">
@@ -98,6 +124,10 @@ export function HouseList({ company, houses }: { company: string; houses: HouseR
         </button>
       </Band>
       <div className="page-body">
+        <p className={news ? "note" : "visually-hidden"} role="status">
+          {news}
+        </p>
+        {undo && <UndoDelete key={undo.id} house={undo} onDone={() => back(undo)} />}
         {active.length > 5 && <TextField label="Search" type="search" value={search} onChange={(event) => setSearch(event.target.value)} />}
         {active.length === 0 ? (
           <p className="note">
@@ -145,14 +175,14 @@ export function HouseList({ company, houses }: { company: string; houses: HouseR
             <summary>Recently deleted ({deleted.length})</summary>
             <ul className="rows">
               {deleted.map((house) => (
-                <Restore key={house.id} house={house} />
+                <Restore key={house.id} house={house} onDone={() => back(house)} />
               ))}
             </ul>
           </details>
         )}
       </div>
       {adding && <AddHouse onClose={() => setAdding(false)} />}
-      {removing && <DeleteHouse house={removing} onClose={() => setRemoving(null)} />}
+      {removing && <DeleteHouse house={removing} onClose={() => setRemoving(null)} onDone={() => { setUndo(removing); setRemoving(null); }} />}
     </div>
   );
 }

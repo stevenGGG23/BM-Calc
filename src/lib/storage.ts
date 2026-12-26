@@ -35,6 +35,8 @@ const tab = newId();
 const unsaved = new Map<string, Unsaved>();
 /** The newest version of each house this page has seen. */
 const latest = new Map<string, House>();
+/** Deleted houses with something typed just before. It is kept, and sent if the house comes back. */
+const held = new Set<string>();
 const statusListeners = new Set<() => void>();
 const houseListeners = new Set<(house: House) => void>();
 
@@ -132,7 +134,16 @@ function typedSince(now: Partial<Deal>, sent: Partial<Deal>): Partial<Deal> {
 
 // ---------------------------------------------------------------- sending
 
-class Refused extends Error {}
+export class Refused extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+/** The answer for a house that is deleted and can still be brought back. */
+export const DELETED = 423;
 
 /** Sends one request and gives back the answer. Throws a Refused with words for the person, or any other error to try again later. */
 export async function ask<T>(address: string, method = "GET", body?: object): Promise<T> {
@@ -148,18 +159,20 @@ export async function ask<T>(address: string, method = "GET", body?: object): Pr
   if (response.status === 401) goToSignIn();
   const { problem } = await response.json().catch(() => ({ problem: "" }));
   if (response.status >= 500 || response.status === 401 || response.status === 429) throw new Error(problem || "The site did not answer.");
-  throw new Refused(problem || "Something went wrong. Try again.");
+  throw new Refused(problem || "Something went wrong. Try again.", response.status);
 }
 
 /** Notes a version that came from the database, and passes it on unless a newer one was already here. */
 export function sawHouse(house: House) {
   if ((latest.get(house.id)?.revision ?? 0) > house.revision) return;
   latest.set(house.id, house);
+  if (!house.deletedAt && held.delete(house.id)) wait(0);
   houseListeners.forEach((listener) => listener(house));
 }
 
 async function sendAll() {
   for (const [house, { changes, isNew }] of [...unsaved]) {
+    if (held.has(house)) continue;
     try {
       const saved = await ask<House>(`/api/houses/${house}`, "PUT", { changes, isNew });
       const rest = typedSince(unsaved.get(house)?.changes ?? {}, changes);
@@ -169,6 +182,12 @@ async function sendAll() {
       sawHouse(saved);
     } catch (error) {
       if (!(error instanceof Refused)) throw error;
+      if (error.status === DELETED) {
+        held.add(house);
+        // The page then says so, and offers to restore it.
+        await refreshHouse(house);
+        continue;
+      }
       const known = latest.get(house);
       if (known && !isNew) {
         // Someone deleted it for good while it was open here. What is on screen starts it again.
@@ -190,7 +209,7 @@ function send(): Promise<void> {
     .then(
       () => {
         failures = 0;
-        if (unsaved.size > 0) wait(PAUSE_MS);
+        if ([...unsaved.keys()].some((house) => !held.has(house))) wait(PAUSE_MS);
         else if (status.state !== "refused") setStatus({ state: "saved" });
       },
       () => {
@@ -220,7 +239,7 @@ export function save(house: string, changes: Partial<Deal>, isNew = false) {
 export async function saveNow(): Promise<boolean> {
   await sending;
   await send();
-  return unsaved.size === 0;
+  return [...unsaved.keys()].every((house) => held.has(house));
 }
 
 export const retrySave = () => void saveNow();

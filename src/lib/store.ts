@@ -43,7 +43,7 @@ function remember(house: string | null) {
 
 /** The numbers on one page. Each page load makes its own, so on the server nobody's numbers can end up with anyone else. */
 export function createStore({ person, house, asked, fromAddress }: Opened) {
-  const fill = (steps: Steps<Sheet>, more: Partial<AppState> = {}): AppState => ({ deletedAt: null, missing: false, ...more, ...steps, ...steps.now });
+  const fill = (steps: Steps<Sheet>, more: Partial<AppState> = {}): AppState => ({ deletedAt: null, missing: false, ...steps, ...steps.now, ...more });
   const first = fill(firstStep({ house: house?.id ?? null, deal: house?.deal ?? newDeal() }), { deletedAt: house?.deletedAt ?? null });
   let state = first;
   const listeners = new Set<() => void>();
@@ -83,6 +83,8 @@ export function createStore({ person, house, asked, fromAddress }: Opened) {
   };
 
   const updateDeal = (change: Partial<Deal>, field = Object.keys(change).join()) => {
+    // A deleted house stays as it was until someone brings it back.
+    if (state.deletedAt) return;
     const defaults = state.deal.defaults.filter((name) => !(name in change));
     show(edit(state, { house: state.house ?? newId(), deal: { ...state.deal, ...change, defaults } }, field));
   };
@@ -135,7 +137,7 @@ export function createStore({ person, house, asked, fromAddress }: Opened) {
     openNew: (deal: Deal) => show(swap(state, { house: newId(), deal })),
     undo: () => {
       const back = stepBack(state);
-      if (back === state) return;
+      if (back === state || state.deletedAt) return;
       // Undoing the first thing typed empties the house, instead of leaving half of it in the list.
       show({ ...back, now: { ...back.now, house: back.now.house ?? state.house } });
     },
