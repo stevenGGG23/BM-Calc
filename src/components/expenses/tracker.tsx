@@ -89,7 +89,7 @@ function BillRow({ bill, onOpen, onReceipts }: { bill: Bill; onOpen: (start: For
     <li className="bill" id={`bill-${bill.id}`}>
       <div className="bill-main">
         <span className="help bill-date">{dayWords(bill.date)}</span>
-        <h3>{title}</h3>
+        <h2>{title}</h2>
         {vendor && bill.description && <p>{bill.description}</p>}
         <p className="help">{[category ?? "No category", bill.status, ...new Set(bill.payments.flatMap(({ draw }) => (draw ? `Draw ${draw}` : [])))].join(", ")}</p>
         {bill.note && <p className="help">Note: {bill.note}</p>}

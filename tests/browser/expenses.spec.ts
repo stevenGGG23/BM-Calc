@@ -50,7 +50,8 @@ test("the four bills, typed in by hand, add up", async ({ page, student }) => {
   test.slow();
   await openDeal(page);
   await tryExample(page);
-  // From a house that was never saved before, straight to its expenses.
+  // From a house typed in a moment ago, straight to its expenses.
+  await field(page, "Property address").fill("12 Maple St");
   await page.getByRole("navigation", { name: "This house" }).getByRole("link", { name: "Expenses" }).click();
   await expect(page).toHaveURL(/\/houses\/[0-9a-f-]+\/expenses$/);
   await button(page, "Set the budget").click();
