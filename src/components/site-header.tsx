@@ -1,6 +1,6 @@
 "use client";
 
-import { Calculator, CircleUser, Hammer, House, KeyRound, ShieldCheck, Wallet } from "lucide-react";
+import { Calculator, CircleUser, Hammer, House, KeyRound, ShieldCheck, Users, Wallet } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { brand } from "@/config/brand";
@@ -10,6 +10,7 @@ import { CalculatorLink } from "./calculator-link";
 const icons = { flip: Calculator, rehab: Hammer, cash: KeyRound, oop: Wallet };
 const places = [
   { path: "/houses", label: "Houses", icon: House },
+  { path: "/contacts", label: "Subs", icon: Users },
   { path: "/admin", label: "Admin", icon: ShieldCheck },
   { path: "/account", label: "Account", icon: CircleUser },
 ];
@@ -44,7 +45,7 @@ export function SiteHeader({ signedIn, admin }: { signedIn: boolean; admin: bool
               {places
                 .filter(({ path }) => admin || path !== "/admin")
                 .map(({ path, label, icon: Icon }) => (
-                  <Link key={path} href={path} prefetch={false} aria-current={current(path)} className={path === "/admin" ? "places-admin" : undefined}>
+                  <Link key={path} href={path} prefetch={false} aria-current={current(path)} className={path === "/admin" ? "places-admin" : path === "/contacts" ? "places-contacts" : undefined}>
                     <Icon aria-hidden size={18} />
                     {label}
                   </Link>

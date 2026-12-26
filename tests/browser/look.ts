@@ -37,8 +37,8 @@ function findLayoutProblems() {
     }
     return box;
   };
-  /** A window over the whole page hides everything behind it. */
-  const over = document.querySelector("dialog.bill-screen:modal");
+  /** An open window lies over the page behind it. Everything inside the window still counts. */
+  const over = document.querySelector("dialog:modal");
   /** The header, the store and the totals of the table lie over its rows on purpose. A test of their own looks at them. */
   const stuck = (element: Element) => Boolean(element.closest(".sheet thead, .sheet tfoot, .sheet .col-vendorName"));
 

@@ -8,12 +8,14 @@ import { brand } from "@/config/brand";
 import { calculators } from "@/config/calculators";
 import { houseName } from "@/lib/house";
 import { isBlank } from "@/lib/saved-deal";
+import type { Stage } from "@/lib/progress";
 import { onStatus, retrySave, saveStatus, type SaveStatus } from "@/lib/storage";
 import { createStore, StoreContext, useApp, type Opened } from "@/lib/store";
 import { CashCalculator } from "./cash-calculator";
 import { FlipCalculator } from "./flip-calculator";
 import { HouseTabs } from "./house-tabs";
 import { OutOfPocketCalculator } from "./out-of-pocket-calculator";
+import { HouseProgress } from "./progress";
 import { RehabCalculator } from "./rehab-calculator";
 import { BACK, DeletedHouse, useNews } from "./restore-house";
 
@@ -108,14 +110,24 @@ function CurrentCalculator() {
   );
 }
 
+/** How far the house on screen is. Not for one that is deleted, or not saved yet. */
+function CurrentProgress({ of, stages }: { of: string | null; stages: Stage[] | null }) {
+  const { state } = useSaveStatus();
+  const house = useApp((app) => app.house);
+  const deleted = useApp((app) => app.deletedAt !== null);
+  if (!house || deleted) return null;
+  return <HouseProgress key={house} house={house} first={house === of ? stages : null} saved={state === "saved"} />;
+}
+
 /** All four calculators around one house. The tabs switch between them without loading anything. */
-export function Workspace(opened: Opened) {
+export function Workspace({ stages, ...opened }: Opened & { stages: Stage[] | null }) {
   const [store] = useState(() => createStore(opened));
   useEffect(() => store.start(), [store]);
   return (
     <StoreContext value={store}>
       <HouseBar />
       <SaveMessages />
+      <CurrentProgress of={opened.house?.id ?? null} stages={stages} />
       <CurrentCalculator />
     </StoreContext>
   );

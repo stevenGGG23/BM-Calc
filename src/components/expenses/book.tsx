@@ -116,7 +116,7 @@ export function useBookState(first: Book) {
     const mark = (problem: string) => setUnsent((all) => [...all.filter(({ draft }) => draft.id !== item.draft.id), { ...item, problem }]);
     mark("");
     try {
-      await fetchBook("POST", { action: "save-bill", bill: read.bill, save: item.save });
+      await fetchBook("POST", { action: "save-bill", bill: read.bill, save: item.save, asSub: item.draft.asSub });
       dropUnsent(item.draft.id);
       if (item.files.length > 0) addFiles(item.draft.id, item.files);
     } catch (error) {

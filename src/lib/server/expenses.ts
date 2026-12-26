@@ -3,6 +3,7 @@ import { MOST_CENTS } from "@/lib/cents";
 import { jobStatuses, methods, type Book } from "@/lib/expenses";
 import { parseDay } from "@/lib/format";
 import { id, Problem, run, text } from "./api";
+import { addToSubs } from "./contacts";
 import { asPerson, asSite } from "./supabase";
 
 export const BUCKET = "receipts";
@@ -74,7 +75,11 @@ function name(value: unknown, longest: number): string {
 
 /** Everything the Expenses tab can change. Each runs with the person's own rights, so it only ever reaches their company. */
 export const expenseActions = {
-  "save-bill": async (db: Db, house: string, body: Fields) => run(db.rpc("save_bill", { house, bill: readBill(body.bill), save: id(body.save) })),
+  "save-bill": async (db: Db, house: string, body: Fields) => {
+    const bill = readBill(body.bill);
+    await run(db.rpc("save_bill", { house, bill, save: id(body.save) }));
+    if (body.asSub === true && bill.vendorName) await addToSubs(db, bill.vendorName);
+  },
 
   /** Takes a bill or receipt off the page. Its file stays until undo is over. */
   delete: async (db: Db, house: string, body: Fields) => setDeleted(db, house, body, new Date().toISOString()),

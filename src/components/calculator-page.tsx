@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { getHouse } from "@/lib/server/houses";
+import { getStages } from "@/lib/server/progress";
 import { requirePerson } from "@/lib/server/session";
 import { Workspace } from "./workspace";
 
@@ -17,5 +18,6 @@ export async function CalculatorPage({ searchParams }: { searchParams: Promise<R
   // The last house may be one that was typed without signal, so it is only on their device. The browser looks there.
   const open = asked ?? (wanted === undefined && isId(last) ? last : null);
   const house = open ? await getHouse(open) : null;
-  return <Workspace key={house?.id ?? open ?? "new"} person={person.id} house={house} asked={open} fromAddress={asked !== null} />;
+  const stages = house && !house.deletedAt ? await getStages(house.id) : null;
+  return <Workspace key={house?.id ?? open ?? "new"} person={person.id} house={house} asked={open} fromAddress={asked !== null} stages={stages} />;
 }
