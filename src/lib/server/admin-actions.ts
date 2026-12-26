@@ -1,8 +1,8 @@
 import "server-only";
 import type { AuthError, SupabaseClient } from "@supabase/supabase-js";
-import { passwordProblem } from "@/lib/person";
 import { id, Problem, run, text } from "./api";
 import type { Database } from "./database.types";
+import { newPasswordProblem } from "./new-password";
 
 interface Tools {
   body: Record<string, unknown>;
@@ -24,9 +24,10 @@ function email(value: unknown): string {
   return found;
 }
 
-function temporaryPassword(value: unknown): string {
+/** It works until they replace it, so it has to be as hard to guess as their own. */
+function temporaryPassword(value: unknown, person: { name: string; email: string }): string {
   const password = typeof value === "string" ? value : "";
-  const problem = passwordProblem(password);
+  const problem = newPasswordProblem(password, person);
   if (problem) throw new Problem(`Temporary password: ${problem}`);
   return password;
 }
@@ -56,7 +57,8 @@ export const adminActions = {
 
   "add-person": async ({ body, db, site }: Tools) => {
     const person = { person_name: name(body.name, "the person's name"), company: id(body.company), person_role: role(body.role) };
-    const login = { email: email(body.email), password: temporaryPassword(body.password), email_confirm: true };
+    const address = email(body.email);
+    const login = { email: address, password: temporaryPassword(body.password, { name: person.person_name, email: address }), email_confirm: true };
     await run(db.rpc("admin_check_email", { new_email: login.email }));
     const { data, error } = await site.auth.admin.createUser(login);
     if (error) throw refused(error);
@@ -85,7 +87,9 @@ export const adminActions = {
 
   "reset-password": async ({ body, db, site }: Tools) => {
     const person = id(body.person);
-    const password = temporaryPassword(body.password);
+    // Only the last part of this can change a password, and the database checks the admin before it.
+    const [{ data: them }, { data: login }] = await Promise.all([site.from("people").select("name").eq("id", person).maybeSingle(), site.auth.admin.getUserById(person)]);
+    const password = temporaryPassword(body.password, { name: them?.name ?? "", email: login.user?.email ?? "" });
     await run(db.rpc("admin_reset_password", { person }));
     const { error } = await site.auth.admin.updateUserById(person, { password });
     if (!error) return;
@@ -98,8 +102,6 @@ export const adminActions = {
   "disable-person": async ({ body, db }: Tools) => run(db.rpc("admin_disable_person", { person: id(body.person), disable: body.disable === true })),
 
   "set-role": async ({ body, db }: Tools) => run(db.rpc("admin_set_role", { person: id(body.person), new_role: role(body.role) })),
-
-  "reset-authenticator": async ({ body, db }: Tools) => run(db.rpc("admin_reset_authenticator", { person: id(body.person) })),
 
   "remove-person": async ({ body, db }: Tools) => run(db.rpc("admin_remove_person", { person: id(body.person) })),
 

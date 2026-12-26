@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { adminActions } from "../actions";
-import { addCompany, addPerson, codeFrom, must, newHouse, password, site, sql, unique } from "../database/people";
+import { addCompany, addPerson, must, newHouse, password, site, sql, unique } from "../database/people";
 import { addStudent, answer, expect, field, open, savedDeals, signInAs, switchTo, test, tryExample } from "./helpers";
 import { expectAccessible, expectGoodLayout } from "./look";
 
@@ -284,7 +284,7 @@ test.describe("who may do what", () => {
       await expect(page, path).toHaveURL(/\/sign-in/);
     }
     for (const path of ["/api/session", "/api/admin", `/api/houses/${student.id}`]) expect((await page.request.get(path)).status(), path).toBe(401);
-    for (const path of ["/api/password", "/api/admin", "/api/sign-in/code", "/api/sign-in/authenticator"])
+    for (const path of ["/api/password", "/api/admin"])
       expect((await page.request.post(path, { headers: { Origin: "http://localhost:3100" }, data: {} })).status(), path).toBe(401);
   });
 
@@ -324,26 +324,30 @@ test("the daily cleanup needs its password, and really removes files", async ({ 
 });
 
 test.describe("an admin", () => {
-  test("signs in with an app, then adds a company and a person who can sign in", async ({ page, context, browser }) => {
+  test("signs in with only an email and password, then adds a company and a person who can sign in", async ({ page, context, browser }) => {
     test.slow();
     await context.clearCookies();
-    const admin = await addPerson((await addCompany()).id, "admin", { name: "Ada Admin" });
-    sql(`delete from auth.mfa_factors where user_id = '${admin.id}'`);
+    const admin = await addPerson((await addCompany()).id, "admin", { name: "Ada Admin", must_choose_password: true });
     await page.goto("/admin");
     await fillSignIn(page, admin.email, password);
-    await expect(heading(page)).toHaveText("Set up your authenticator app");
-    await expect(page.getByAltText("Code to scan with your authenticator app")).toBeVisible();
-    await page.getByText("On your phone, or cannot scan it?").click();
+    await expect(heading(page)).toHaveText("Choose your own password");
     await expectAccessible(page);
     await expectGoodLayout(page, [[320, 568], [390, 844], [1280, 800]]);
-    const key = (await page.locator(".key").innerText()).replace(/\s/g, "");
-    await field(page, "6-digit code").fill("000000");
-    await page.getByRole("button", { name: "Finish" }).click();
-    await expect(page.locator("form [role=alert]")).toBeVisible();
-    await field(page, "6-digit code").fill(codeFrom(key));
-    await page.getByRole("button", { name: "Finish" }).click();
+    for (const [bad, words] of [["short-one-1", /at least 12/], [password, /not the temporary one/], ["Password12345", /too common/], ["ada-admin-tulips", /name or email/]] as const) {
+      await field(page, "New password").fill(bad);
+      await page.getByRole("button", { name: "Save password" }).click();
+      await expect(page.locator("form [role=alert]")).toHaveText(words);
+    }
+    await field(page, "New password").fill("copper-window-39");
+    await page.getByRole("button", { name: "Save password" }).click();
     await expect(heading(page)).toHaveText("Admin");
     await expect(page.getByText("You cannot see anyone's deals here.")).toBeVisible();
+
+    // The next time there is nothing after the password.
+    await context.clearCookies();
+    await page.goto("/admin");
+    await fillSignIn(page, admin.email, "copper-window-39");
+    await expect(heading(page)).toHaveText("Admin");
 
     const company = unique("Steven and Swagdy LLC");
     await page.getByRole("button", { name: "Add a company" }).click();

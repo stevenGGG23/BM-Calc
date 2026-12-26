@@ -204,25 +204,6 @@
   text-align: center;
 }
 
-.steps {
-  display: grid;
-  gap: 12px;
-  margin: 0;
-  padding-left: 22px;
-}
-
-.qr {
-  display: block;
-  margin: 12px auto;
-  background: #fff;
-}
-
-.key {
-  font-size: 1rem;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
 .dialog {
   width: min(520px, calc(100vw - 24px));
   max-height: calc(100dvh - 24px);
