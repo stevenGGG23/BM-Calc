@@ -29,7 +29,7 @@ Everyone signs in with an email and a password. Nothing else is needed.
 Open a house and press **Expenses**. Press **Add a bill** for each receipt or sub, and add a photo or PDF of the receipt. The top of the page always shows the budget, the bills, what is paid and what you still owe.
 
 - A deleted bill or receipt can be brought back for a few seconds, with **Undo**. After that it is gone for good.
-- A deleted house can be restored for 30 days, from the bottom of the **Houses** page. After that its bills and receipts are gone for good.
+- A deleted house can be restored for 30 days, from the **Undo** right after deleting, from **Recently deleted** on the **Houses** page, or by opening it and pressing **Restore it**. A deleted house can be looked at but not changed. After 30 days its bills and receipts are gone for good.
 - Once a month, download the **Excel** file and the **zip** of receipts for each open house, and keep them somewhere safe. It is the only backup of the receipts.
 
 ## Add someone

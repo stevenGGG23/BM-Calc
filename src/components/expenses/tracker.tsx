@@ -15,6 +15,7 @@ import { SelectField } from "../fields";
 import { TextField } from "../form";
 import { Band, useReady } from "../frame";
 import { HouseTabs } from "../house-tabs";
+import { DeletedHouse } from "../restore-house";
 import { BillForm, type FormStart } from "./bill-form";
 import { BookContext, useBook, useBookState } from "./book";
 import { BudgetForm, Categories, Draws, Vendors } from "./lists";
@@ -284,7 +285,8 @@ export function ExpenseTracker({ person, first, rehab }: { person: string; first
           <DownloadMenu onDownload={download} blocked={book.bills.length === 0 ? "Add a bill first, then download the report." : undefined} />
         </Band>
         <Summary filter={filter} shown={shown} onBudget={() => start("budget")} />
-        <div className="page-body" inert={!ready}>
+        {state.houseDeleted && <DeletedHouse house={book.house} onDone={() => void state.refresh()} />}
+        <div className={state.houseDeleted ? "page-body read-only" : "page-body"} inert={!ready || state.houseDeleted}>
           {open === "budget" ? (
             <BudgetForm rehab={rehab} onClose={() => back()} />
           ) : open ? (

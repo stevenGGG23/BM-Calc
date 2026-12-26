@@ -8,13 +8,14 @@ import { brand } from "@/config/brand";
 import { calculators } from "@/config/calculators";
 import { houseName } from "@/lib/house";
 import { isBlank } from "@/lib/saved-deal";
-import { ask, onStatus, refreshHouse, retrySave, saveStatus, type SaveStatus } from "@/lib/storage";
+import { onStatus, retrySave, saveStatus, type SaveStatus } from "@/lib/storage";
 import { createStore, StoreContext, useApp, type Opened } from "@/lib/store";
 import { CashCalculator } from "./cash-calculator";
 import { FlipCalculator } from "./flip-calculator";
 import { HouseTabs } from "./house-tabs";
 import { OutOfPocketCalculator } from "./out-of-pocket-calculator";
 import { RehabCalculator } from "./rehab-calculator";
+import { BACK, DeletedHouse, useNews } from "./restore-house";
 
 const views = { flip: FlipCalculator, rehab: RehabCalculator, cash: CashCalculator, oop: OutOfPocketCalculator };
 
@@ -28,13 +29,14 @@ function HouseBar() {
   const { state } = useSaveStatus();
   const house = useApp((app) => app.house);
   const address = useApp((app) => app.deal.address);
+  const deleted = useApp((app) => app.deletedAt !== null);
   const example = useApp((app) => app.house === null && !isBlank(app.deal));
   return (
     <div className="house-bar">
       <HouseIcon aria-hidden size={18} />
       <strong>{house ? houseName(address) : example ? "Example" : "New house"}</strong>
       <span className="house-bar-state" role="status">
-        {house ? words[state] : example ? "Change a number to save it as your own" : "Saves as you type"}
+        {house ? (deleted ? "Deleted" : words[state]) : example ? "Change a number to save it as your own" : "Saves as you type"}
       </span>
       {house ? (
         <HouseTabs house={house} current="deal" />
@@ -53,16 +55,13 @@ function SaveMessages() {
   const missing = useApp((app) => app.missing);
   const house = useApp((app) => app.house);
   const deletedAt = useApp((app) => app.deletedAt);
-  if (house && deletedAt) {
+  const [news, tell] = useNews();
+  if (house && deletedAt) return <DeletedHouse key={house} house={house} onDone={() => tell(`This house ${BACK}`)} />;
+  if (news) {
     return (
-      <div className="note save-note" role="alert">
-        <p>
-          <strong>This house was deleted.</strong> Restore it to keep working on it.
-        </p>
-        <button type="button" className="button" onClick={() => void ask(`/api/houses/${house}`, "PATCH", { deleted: false }).then(() => refreshHouse(house), () => {})}>
-          Restore it
-        </button>
-      </div>
+      <p className="note save-note" role="status">
+        {news}
+      </p>
     );
   }
   if (missing) {
@@ -100,8 +99,13 @@ function CurrentCalculator() {
   useEffect(() => {
     document.title = `${title} | ${brand.name}`;
   }, [title]);
+  const deleted = useApp((app) => app.deletedAt !== null);
   const View = views[id];
-  return <View />;
+  return (
+    <div className={deleted ? "read-only" : undefined} inert={deleted}>
+      <View />
+    </div>
+  );
 }
 
 /** All four calculators around one house. The tabs switch between them without loading anything. */

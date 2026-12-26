@@ -5,7 +5,7 @@ import type { Book } from "@/lib/expenses";
 import { newId } from "@/lib/house";
 import { getReady, NotUsable, sendReceipt, type ReadyFile } from "@/lib/receipt-files";
 import type { ExpenseAction } from "@/lib/server/expenses";
-import { ask } from "@/lib/storage";
+import { ask, DELETED, Refused } from "@/lib/storage";
 
 export interface Upload {
   id: string;
@@ -32,6 +32,8 @@ const words = (error: unknown) => (error instanceof TypeError ? "There is no con
 /** Everything on the page, and the ways to change it. Every change answers with the whole book, so the page always shows what is saved. */
 export function useBookState(first: Book) {
   const [book, setBook] = useState(first);
+  /** Someone deleted the house while its expenses were open here. */
+  const [houseDeleted, setHouseDeleted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const [uploads, setUploads] = useState<Upload[]>([]);
@@ -42,7 +44,11 @@ export function useBookState(first: Book) {
   const shown = useRef(0);
   const fetchBook = async (method: "GET" | "POST", body?: object) => {
     const turn = ++asked.current;
-    const next = await ask<Book>(address, method, body);
+    const next = await ask<Book>(address, method, body).catch((error) => {
+      if (error instanceof Refused && error.status === DELETED) setHouseDeleted(true);
+      throw error;
+    });
+    setHouseDeleted(false);
     if (turn > shown.current) {
       shown.current = turn;
       setBook(next);
@@ -102,7 +108,9 @@ export function useBookState(first: Book) {
   const undo = async () => {
     if (!deleted) return;
     const item = deleted;
-    if (await act("undelete", { kind: item.kind, id: item.id })) setDeleted(null);
+    // Off the screen first, so the end of the undo time cannot get in between.
+    setDeleted(null);
+    if (!(await act("undelete", { kind: item.kind, id: item.id }))) setDeleted(item);
   };
   useEffect(() => {
     if (!deleted) return;
@@ -137,7 +145,7 @@ export function useBookState(first: Book) {
     return () => window.removeEventListener("beforeunload", warn);
   }, [pending]);
 
-  return { book, busy, problem, clearProblem: () => setProblem(""), act, uploads, addFiles, tryAgain, forget, deleted, remove, undo };
+  return { book, houseDeleted, refresh, busy, problem, clearProblem: () => setProblem(""), act, uploads, addFiles, tryAgain, forget, deleted, remove, undo };
 }
 
 export type BookState = ReturnType<typeof useBookState>;

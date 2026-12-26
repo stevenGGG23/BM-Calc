@@ -112,8 +112,17 @@ export const expenseActions = {
 
 export type ExpenseAction = keyof typeof expenseActions;
 
-const setDeleted = (db: Db, house: string, body: Fields, deleted_at: string | null) =>
-  run(db.from(body.kind === "receipt" ? "receipts" : "bills").update({ deleted_at }).eq("house_id", house).eq("id", id(body.id)));
+async function setDeleted(db: Db, house: string, body: Fields, deleted_at: string | null) {
+  const done = await run(db.from(body.kind === "receipt" ? "receipts" : "bills").update({ deleted_at }).eq("house_id", house).eq("id", id(body.id)).select("id"));
+  if (done?.length !== 1) throw new Problem(deleted_at ? "It is not in the list any more." : "It is too late to bring this back. It was deleted for good.", 404);
+}
+
+/** Stops every change to a house that is deleted or not theirs. */
+export async function openHouse(db: Db, house: string): Promise<void> {
+  const found = await run(db.from("houses").select("deleted_at").eq("id", house).maybeSingle());
+  if (!found) throw new Problem("That house is not in your list.", 404);
+  if (found.deleted_at) throw new Problem("This house was deleted. Restore it to work on its expenses.", 423);
+}
 
 // ---------------------------------------------------------------- receipts
 
@@ -126,6 +135,7 @@ function readReceipt(body: Fields) {
 }
 
 async function pathOf(db: Db, { id: receipt, house_id, bill_id, type }: ReturnType<typeof readReceipt>): Promise<string> {
+  await openHouse(db, house_id);
   const bill = await run(db.from("bills").select("company_id").eq("id", bill_id).eq("house_id", house_id).is("deleted_at", null).maybeSingle());
   if (!bill) throw new Problem("That bill is not in your list any more.", 404);
   return `${bill.company_id}/${house_id}/${receipt}.${extensions[type]}`;

@@ -122,6 +122,10 @@
   margin: 0 var(--gutter) 12px;
 }
 
+.page-body .save-note {
+  margin: 0;
+}
+
 .save-note p {
   flex: 1 1 240px;
 }
@@ -485,4 +489,9 @@ a.row-main:hover strong {
 /* Browsers draw their own blue X in a search box. */
 input[type="search"]::-webkit-search-cancel-button {
   filter: grayscale(1) brightness(0);
+}
+
+/* A deleted house can be looked at, and nothing in it can be used. */
+.read-only {
+  opacity: 0.55;
 }
