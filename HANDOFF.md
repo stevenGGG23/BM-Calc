@@ -24,6 +24,14 @@ Everyone signs in with an email and a password. Nothing else is needed.
 - After 5 wrong tries, that person waits 15 minutes.
 - The password is the only lock, so never share it and never use it on another site. This matters most for admins.
 
+## Track what a house costs
+
+Open a house and press **Expenses**. Press **Add a bill** for each receipt or sub, and add a photo or PDF of the receipt. The top of the page always shows the budget, the bills, what is paid and what you still owe.
+
+- A deleted bill or receipt can be brought back for a few seconds, with **Undo**. After that it is gone for good.
+- A deleted house can be restored for 30 days, from the bottom of the **Houses** page. After that its bills and receipts are gone for good.
+- Once a month, download the **Excel** file and the **zip** of receipts for each open house, and keep them somewhere safe. It is the only backup of the receipts.
+
 ## Add someone
 
 1. Sign in as an admin and open **Admin**.
@@ -96,7 +104,7 @@ These are the prices of December 2026. Check them before you decide: [Supabase](
 
 **Upgrade Supabase before real customers depend on the site.** The free plan makes no backups, and it pauses the project after a week that nobody uses it. It has room for 1 GB of files, about 3,000 receipt photos. Pro has 100 GB, makes a backup every day, keeps each for 7 days, and never pauses.
 
-Backups hold the accounts and numbers. They do not hold the uploaded files, so download important receipts too.
+Backups hold the accounts and numbers. They do not hold the uploaded files, so download those too, as described under "Track what a house costs".
 
 **Vercel's free plan is only for personal use.** A tool for a paid course belongs on the paid plan.
 

@@ -2,16 +2,20 @@ import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV === "development";
 
+// Receipts open from the file storage of the Supabase project, and go straight to it.
+const storage = URL.canParse(process.env.SUPABASE_URL ?? "") ? ` ${new URL(process.env.SUPABASE_URL!).origin}` : "";
+
 const contentSecurityPolicy = [
   "default-src 'self'",
   // Next.js puts small inline scripts in each static page. Development also needs eval.
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  `img-src 'self' data: blob:${storage}`,
+  `frame-src 'self'${storage}`,
   "font-src 'self'",
-  `connect-src 'self'${isDev ? " ws: wss:" : ""}`,
+  `connect-src 'self'${storage}${isDev ? " ws: wss:" : ""}`,
   "manifest-src 'self'",
-  "worker-src 'self'",
+  "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

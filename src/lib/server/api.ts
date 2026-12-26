@@ -56,7 +56,8 @@ async function answer(request: Request, context: Context, handle: Answer<object>
     const changes = request.method !== "GET";
     if (changes && !cameFromHere(request)) throw new Problem("This request did not come from the site.", 403);
     const id = (await context.params)?.id ?? "";
-    return reply((await handle({ request, id, body: changes ? await readBody(request) : {} })) ?? { ok: true });
+    const result = await handle({ request, id, body: changes ? await readBody(request) : {} });
+    return result instanceof Response ? result : reply(result ?? { ok: true });
   } catch (error) {
     if (error instanceof Problem) return reply({ problem: error.message }, error.status);
     if (error instanceof Unreachable) return reply({ problem: "The database cannot be reached right now. Try again in a minute." }, 503);

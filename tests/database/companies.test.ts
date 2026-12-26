@@ -121,7 +121,7 @@ describe("the database as a whole", () => {
 
   it("only lets signed-in people run what is meant for them", () => {
     const allowed = sql(`select p.proname from pg_proc p where p.pronamespace = 'public'::regnamespace and has_function_privilege('authenticated', p.oid, 'execute') order by 1`).split("\n");
-    expect(allowed.filter((name) => !name.startsWith("admin_"))).toEqual(["my_session", "save_house"]);
+    expect(allowed.filter((name) => !name.startsWith("admin_"))).toEqual(["expense_book", "find_or_add_vendor", "merge_vendors", "my_session", "save_bill", "save_house"]);
     expect(allowed).not.toContain("admin_exists");
   });
 });

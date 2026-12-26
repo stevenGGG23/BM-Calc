@@ -127,7 +127,7 @@ test.describe("houses", () => {
     await saved(page);
     await switchTo(page, /Rehab/);
     await expect(page.locator(".house-bar")).toContainText("9 Elm St");
-    await page.getByRole("link", { name: "All houses" }).click();
+    await page.getByRole("link", { name: "Houses", exact: true }).click();
     await expect(page.locator(".row-card")).toContainText("Profit");
     await expect(page.locator(".row-card")).toContainText("Changed today");
     await expectAccessible(page);
