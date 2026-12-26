@@ -1,0 +1,441 @@
+/* The Expenses tab of a house. */
+
+.house-tabs {
+  display: flex;
+  flex: none;
+}
+
+.house-bar .house-tabs a {
+  justify-content: center;
+  min-width: 48px;
+  padding-inline: 10px;
+  border-bottom: 3px solid transparent;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.house-bar .house-tabs a[aria-current] {
+  border-color: var(--orange);
+}
+
+/* ---------------------------------------------------------------- always in view */
+
+.summary {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: grid;
+  gap: 8px;
+  padding: 10px max(var(--gutter), var(--safe-right)) 10px max(var(--gutter), var(--safe-left));
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 4px 10px rgb(16 16 18 / 6%);
+}
+
+.summary dl {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px 10px;
+}
+
+/* Two amounts on the first line of a phone and three on the second. */
+.summary dl > div {
+  grid-column: span 2;
+  min-width: 0;
+}
+
+.summary dl > div:nth-child(-n + 2) {
+  grid-column: span 3;
+}
+
+.summary dt,
+.summary-note {
+  color: var(--gray);
+  font-size: 0.875rem;
+}
+
+.summary dd {
+  font-size: clamp(1rem, 4.2vw, 1.25rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.summary dd.is-loss {
+  color: var(--loss);
+}
+
+.summary dd button {
+  min-width: 48px;
+  min-height: 44px;
+  margin-block: -9px;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--orange);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+/* On a phone lying down there is no room to keep it there. */
+@media (max-height: 500px) {
+  .summary {
+    position: static;
+  }
+}
+
+@media (min-width: 768px) {
+  .summary dl {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .summary dl > div,
+  .summary dl > div:nth-child(-n + 2) {
+    grid-column: auto;
+  }
+}
+
+/* ---------------------------------------------------------------- finding bills */
+
+.add-bill {
+  justify-self: stretch;
+}
+
+@media (min-width: 640px) {
+  .add-bill {
+    justify-self: start;
+  }
+
+  .expenses .fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .expenses .fields .span-all {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 1000px) {
+  .expenses .filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* ---------------------------------------------------------------- one bill: a card on a phone, a row on a computer */
+
+.bills {
+  display: grid;
+  gap: 10px;
+}
+
+.bill {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px 12px;
+  padding: 12px 16px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 2px 8px rgb(16 16 18 / 5%);
+  /* Keeps a bill that is scrolled to clear of the totals. */
+  scroll-margin-top: 180px;
+}
+
+.bill-main {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  min-width: 0;
+}
+
+.bill h3 {
+  font-size: 1.0625rem;
+}
+
+.bill h3,
+.bill p {
+  overflow-wrap: anywhere;
+}
+
+.bill .help {
+  font-size: 0.875rem;
+}
+
+.bill-money {
+  display: grid;
+  align-content: start;
+  justify-items: end;
+  gap: 4px;
+  max-width: 180px;
+  text-align: right;
+}
+
+.bill-money strong {
+  font-size: 1.125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.status.is-owed {
+  background: var(--okay-tint);
+}
+
+.bill-actions {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.bill-actions .button {
+  padding-inline: 14px;
+}
+
+.bill-actions .is-missing {
+  border-style: dashed;
+}
+
+.bill-upload {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.menu > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.menu[open] {
+  flex-basis: 100%;
+}
+
+.menu-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+@media (min-width: 1000px) {
+  .bill {
+    grid-template-columns: minmax(0, 1fr) 180px auto;
+    align-items: start;
+  }
+
+  .bill-actions {
+    grid-column: auto;
+    justify-content: flex-end;
+    width: 400px;
+  }
+
+  .menu-items {
+    justify-content: flex-end;
+  }
+
+  .menu[open] {
+    text-align: right;
+  }
+}
+
+/* ---------------------------------------------------------------- receipts */
+
+.clip {
+  position: relative;
+  display: inline-flex;
+}
+
+.receipt-preview {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  width: 260px;
+  height: 320px;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 32px rgb(16 16 18 / 28%);
+  pointer-events: none;
+}
+
+.receipt-preview img,
+.receipt-preview iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  object-fit: contain;
+}
+
+.receipt-photo {
+  display: block;
+  min-height: 44px;
+}
+
+.receipt-photo img {
+  display: block;
+  max-width: 100%;
+  max-height: 60dvh;
+  margin-inline: auto;
+  object-fit: contain;
+}
+
+.receipt-pdf {
+  width: 100%;
+  height: 60dvh;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.receipt-name {
+  overflow-wrap: anywhere;
+}
+
+.receipt-steps {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.pick-file {
+  position: relative;
+  cursor: pointer;
+}
+
+.pick-file:focus-within {
+  outline: 3px solid var(--navy);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .only-touch {
+    display: none !important;
+  }
+}
+
+@media not ((hover: hover) and (pointer: fine)) {
+  .only-mouse {
+    display: none !important;
+  }
+}
+
+/* ---------------------------------------------------------------- the form */
+
+.expenses fieldset {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 12px 16px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.expenses legend {
+  padding-inline: 6px;
+  font-weight: 700;
+}
+
+.plan-choices {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 24px;
+}
+
+.did-you-mean {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+.picked {
+  display: grid;
+  gap: 8px;
+}
+
+.picked li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.picked li span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ---------------------------------------------------------------- draws, categories, stores and subs */
+
+.list-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.list-top .help {
+  flex: 1 1 260px;
+}
+
+.line-numbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
+
+.line-numbers dt {
+  color: var(--gray);
+  font-size: 0.875rem;
+}
+
+.line-numbers dd {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------------------------------------------------------- undo */
+
+.toast {
+  position: fixed;
+  right: max(12px, var(--safe-right));
+  bottom: calc(12px + var(--safe-bottom));
+  left: max(12px, var(--safe-left));
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 460px;
+  margin-inline: auto;
+  padding: 10px 12px 10px 18px;
+  background: var(--navy);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 32px rgb(16 16 18 / 35%);
+  color: #fff;
+}
+
+.toast span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media print {
+  .toast {
+    display: none;
+  }
+}
