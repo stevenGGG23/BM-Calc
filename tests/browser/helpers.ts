@@ -1,19 +1,18 @@
 import { expect, test as base, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { calculators } from "../../src/config/calculators";
 
-import { addCompany, addPerson, codeFrom, must, password, site, unique, type TestPerson } from "../database/people";
+import { addCompany, addPerson, must, password, site, unique, type TestPerson } from "../database/people";
 
 export { expect };
 
 /** Signs a browser in the way the sign-in form does. Each one counts as a different place, as real people are. */
-export async function signInAs(context: BrowserContext, { email, key }: Pick<TestPerson, "email" | "key">, secret = password) {
+export async function signInAs(context: BrowserContext, { email }: Pick<TestPerson, "email">, secret = password) {
   const headers = { Origin: "http://localhost:3100", "X-Forwarded-For": unique("place") };
   const post = async (path: string, data: object) => {
     const answer = await context.request.post(path, { headers, data });
     if (!answer.ok()) throw new Error(`${path}: ${answer.status()} ${await answer.text()}`);
   };
   await post("/api/sign-in", { email, password: secret });
-  if (key) await post("/api/sign-in/code", { code: codeFrom(key) });
 }
 
 export interface Student extends TestPerson {

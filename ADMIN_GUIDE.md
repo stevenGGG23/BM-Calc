@@ -13,9 +13,9 @@ People in the same company share their houses. Nobody can see another company's.
 3. Type their name and email. A temporary password is already filled in.
 4. Press **Add person**, then **Copy**, and send them the message by text or email.
 
-They choose their own password the first time they sign in. You never see it.
+They choose their own password the first time they sign in. You never see it. It needs at least 12 characters, and it cannot be the temporary one, a common one, or have their name or email in it.
 
-Only tick **Admin** for someone who should control everyone's account. Admins also need an authenticator app on their phone.
+Only tick **Admin** for someone who should control everyone's account. Everyone signs in with only an email and a password, so an admin needs a really good one.
 
 ## Reset a password
 
@@ -27,7 +27,7 @@ This also signs them out everywhere.
 
 **They typed the wrong password too many times?** They can wait 15 minutes, or you can reset it.
 
-**An admin got a new phone?** Another admin presses **Manage**, then **Reset authenticator**. They set up the app again at the next sign-in. This is why there should always be two admins.
+**An admin forgot their password?** Another admin resets it the same way. This is why there should always be two admins.
 
 ## Kick someone out
 

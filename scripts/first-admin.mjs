@@ -28,6 +28,5 @@ Done. Sign in on the site with:
   Email: ${email}
   Temporary password: ${password}
 
-This password is not shown again. You choose your own when you sign in,
-and then set up an authenticator app on your phone.
+This password is not shown again. You choose your own when you sign in.
 `);

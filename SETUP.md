@@ -15,7 +15,7 @@ You need this project on your computer with [Node.js 24](https://nodejs.org), an
 
 1. Open [Sign In / Providers](https://supabase.com/dashboard/project/_/auth/providers) and pick your project.
 2. Turn off **Allow new users to sign up**, and save.
-3. Leave **Email** on, and every other way to sign in off.
+3. Leave **Email** on, and every other way to sign in off. Press **Email** and set **Minimum password length** to 12.
 4. Open [Rate Limits](https://supabase.com/dashboard/project/_/auth/rate-limits) and raise the limit for **sign-ups and sign-ins** from 30 to 300. Supabase counts everyone on the site as one visitor, so 30 is too few when a class signs in together. The site has its own limit on wrong passwords for each person.
 
 ## 3. Copy the keys to your computer
@@ -72,8 +72,8 @@ Vercel's free plan is for personal, non-commercial sites. A tool for a paid cour
 ## 8. Sign in for the first time
 
 1. Open the site and sign in with the email and temporary password from step 5.
-2. Choose your own password, and scan the picture with an authenticator app on your phone.
-3. Add a second admin soon. If one of you loses a phone, the other can fix it.
+2. Choose your own password. It needs at least 12 characters, and it cannot be the temporary one, a common one, or have your name or email in it.
+3. Add a second admin soon. If one of you forgets the password, the other can reset it.
 
 The morning after, look at **Storage** on the admin page. It should show the time of the last daily cleanup.
 
@@ -91,7 +91,7 @@ This connects the site to a new, empty project that belongs to the client. Accou
 ## Check that everything works
 
 - [ ] `npm run check-setup` says "Everything is ready."
-- [ ] The client can sign in, choose a password and set up their authenticator app
+- [ ] The client can sign in, choose a password, and the next time get in with only their email and password
 - [ ] Add a company called Test, with a person who uses an email of your own
 - [ ] In a private browser window, sign in as that person, add a house, and refresh. It is still there
 - [ ] Go to `/admin` as that person. It says the page does not exist
@@ -107,10 +107,14 @@ Once the client is happy, delete your own project in Supabase, so that its keys 
 
 **Someone's keys leaked.** In Supabase, under API Keys, make a new secret key. Put it in Vercel, redeploy, then delete the old one.
 
-**The only admin lost their phone.** In Supabase, open the SQL Editor and run this with their email. They set up the app again the next time they sign in.
+**The only admin forgot their password.** In Supabase, open the SQL Editor. Put in their email and a temporary password of 12 or more characters, and run this. They choose their own when they sign in with it.
 
 ```sql
-delete from auth.mfa_factors where user_id = (select id from auth.users where email = 'name@example.com');
+with login as (
+  update auth.users set encrypted_password = extensions.crypt('TEMPORARY-PASSWORD', extensions.gen_salt('bf'))
+  where email = 'name@example.com' returning id
+)
+update public.people set must_choose_password = true where id in (select id from login);
 ```
 
 **Free plan.** Supabase pauses a free project after a week without use, and it makes no backups of it. ADMIN_GUIDE.md says when to upgrade.

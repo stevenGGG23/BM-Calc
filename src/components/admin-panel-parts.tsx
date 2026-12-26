@@ -113,7 +113,7 @@ export function ManagePerson({ person, isMe, onClose }: { person: AdminPerson; i
   const [done, setDone] = useState("");
   const [password] = useState(temporaryPassword);
   const [reset, setReset] = useState<"no" | "asking" | string>("no");
-  const { id, name, email, role, disabledAt, hasAuthenticator } = person;
+  const { id, name, email, role, disabledAt } = person;
   const run = async (action: AdminAction, values: object, words: string) => {
     setDone("");
     if (await act(action, { person: id, ...values })) setDone(words);
@@ -158,9 +158,6 @@ export function ManagePerson({ person, isMe, onClose }: { person: AdminPerson; i
             <Action label="Take admin away" about="They keep their own account." busy={busy} onRun={() => void run("set-role", { role: "student" }, "Not an admin any more.")} />
           ) : (
             <Action label="Make admin" about="They can use this page and manage everyone." sure={`Give ${name} control over every account?`} busy={busy} onRun={() => void run("set-role", { role: "admin" }, "Now an admin.")} />
-          )}
-          {hasAuthenticator && (
-            <Action label="Reset authenticator" about="For a lost or new phone. They set up the app again at the next sign-in." busy={busy} onRun={() => void run("reset-authenticator", {}, "They set up a new app at the next sign-in.")} />
           )}
           <Action
             label="Remove"
