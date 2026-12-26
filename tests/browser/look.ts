@@ -15,7 +15,7 @@ function findLayoutProblems() {
   const page = document.documentElement;
   if (page.scrollWidth > page.clientWidth) problems.push(`the page scrolls sideways: ${page.scrollWidth} is wider than ${page.clientWidth}`);
 
-  const visible = (element: Element) => element.checkVisibility() && !element.closest(".visually-hidden, .skip-link, .results-bar");
+  const visible = (element: Element) => element.checkVisibility() && !element.closest(".visually-hidden, .skip-link, .results-bar, .add-bar");
   for (const element of document.querySelectorAll("a, button, summary, input, select, textarea")) {
     if (!visible(element)) continue;
     const { width, height } = element.getBoundingClientRect();

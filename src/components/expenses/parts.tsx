@@ -2,9 +2,11 @@
 
 import { useId, type ComponentProps, type ReactNode } from "react";
 import { takesDetail, type PaymentRow } from "@/lib/bill-draft";
-import { methods, type Method } from "@/lib/expenses";
+import { methods, type Bill, type Book, type Method } from "@/lib/expenses";
+import { plural } from "@/lib/format";
 import { SelectField } from "../fields";
 import { TextField } from "../form";
+import { useBook } from "./book";
 
 export function MoneyField({ label, help, id, ...input }: { label: string; help?: ReactNode } & ComponentProps<"input">) {
   const own = useId();
@@ -36,9 +38,12 @@ const detailLabels: Partial<Record<Method, [string, string]>> = {
 };
 
 /** How something was paid, and from which draw. The same fields are used for payments and for money back. */
-export function PaidWith({ row, onChange, back }: { row: PaymentRow; onChange: (change: Partial<PaymentRow>) => void; back?: boolean }) {
+export function PaidWith({ row, onChange, back, only }: { row: PaymentRow; onChange: (change: Partial<PaymentRow>) => void; back?: boolean; only?: "detail" }) {
   const id = useId();
   const [label, help] = detailLabels[row.method] ?? ["", ""];
+  const detail = takesDetail(row.method) && <TextField label={label} help={help || undefined} value={row.detail} maxLength={40} onChange={(event) => onChange({ detail: event.target.value })} />;
+  // In the table the other two have a column of their own.
+  if (only) return detail;
   return (
     <>
       <SelectField<Method>
@@ -48,8 +53,47 @@ export function PaidWith({ row, onChange, back }: { row: PaymentRow; onChange: (
         onChange={(method) => onChange({ method, detail: "" })}
         options={methods.map((method) => ({ value: method, label: method }))}
       />
-      {takesDetail(row.method) && <TextField label={label} help={help || undefined} value={row.detail} maxLength={40} onChange={(event) => onChange({ detail: event.target.value })} />}
+      {detail}
       <TextField label="Draw (optional)" inputMode="numeric" maxLength={2} placeholder="None" value={row.draw} onChange={(event) => onChange({ draw: event.target.value })} />
+    </>
+  );
+}
+
+/** What a bill is called: its store or sub, or else its description. */
+export const titleOf = ({ vendors }: Pick<Book, "vendors">, bill: Bill) => vendors.find(({ id }) => id === bill.vendor)?.name ?? (bill.description || "No name");
+
+/** Each draw has its own soft color and always its name, so nobody has to know the colors. */
+export const DrawTag = ({ number }: { number: number }) => <span className={`draw-tag is-draw-${((number - 1) % 6) + 1}`}>Draw {number}</span>;
+
+/** Receipts of a bill that are on their way, or that did not arrive. */
+export function UploadNotes({ bill }: { bill: string }) {
+  const { uploads, tryAgain, forget } = useBook();
+  const mine = uploads.filter((upload) => upload.bill === bill);
+  const failed = mine.filter(({ problem }) => problem);
+  return (
+    <>
+      {mine.length > failed.length && (
+        <p className="bill-upload help" role="status">
+          Adding {plural(mine.length - failed.length, "receipt")}&hellip;
+        </p>
+      )}
+      {failed.map((upload) => (
+        <div key={upload.id} className="bill-upload note save-note is-problem" role="alert">
+          <p>
+            <strong>{upload.file.name} is not saved.</strong> The bill is. {upload.problem}
+          </p>
+          <div className="button-row">
+            {upload.again && (
+              <button type="button" className="button button-main" onClick={() => tryAgain([upload])}>
+                Try again
+              </button>
+            )}
+            <button type="button" className="button" onClick={() => forget(upload.id)}>
+              Leave it out
+            </button>
+          </div>
+        </div>
+      ))}
     </>
   );
 }

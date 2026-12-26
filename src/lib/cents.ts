@@ -18,6 +18,12 @@ export function centsText(cents: number): string {
 /** For everywhere else: $1,234 or $1,234.50, and -$20. */
 export const money = (cents: number): string => (cents < 0 ? `-$${centsText(-cents)}` : `$${centsText(cents)}`);
 
+/** For columns of amounts, where the cents have to line up: $1,234.00. */
+export const moneyCents = (cents: number): string => {
+  const [whole, rest = "00"] = money(cents).split(".");
+  return `${whole}.${rest}`;
+};
+
 /** Whole percents of an amount, rounded to the nearest cent. */
 export function percentOf(cents: number, percent: number): number {
   const hundredths = cents * percent;

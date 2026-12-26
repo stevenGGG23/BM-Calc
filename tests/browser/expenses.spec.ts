@@ -18,6 +18,28 @@ async function openExpenses(page: Page, house: string) {
   await expect(page.locator(".page-body")).not.toHaveAttribute("inert");
 }
 
+// A computer has a table with an empty row, a phone has cards and a form of its own. The tests do the same on both.
+const isTable = (page: Page) => page.viewportSize()!.width >= 768;
+const startBill = async (page: Page) => {
+  if (!isTable(page)) await button(page, "Add bill").click();
+};
+/** A box of a new bill, by the name of its column. */
+const typed = (page: Page, label: string) => field(page, isTable(page) ? `New bill: ${label}` : label === "Draw" ? "Draw (optional)" : label);
+const moreDetails = async (page: Page) => (isTable(page) ? button(page, "Details of the new bill") : page.getByText("More details")).click();
+/** What is still owed, exactly as the page says it. */
+const owed = (page: Page, vendor: string) => (isTable(page) ? bill(page, vendor).locator(".col-owe") : bill(page, vendor).locator(".status"));
+const openDetails = (page: Page, vendor: string) => button(page, `Details of ${vendor}`).click();
+const lastRow = (page: Page) => page.locator("fieldset.pay-row").last();
+/** Clicking the paperclip asks for a file on a computer. On a phone it first offers the camera. */
+async function attach(page: Page, name: RegExp, files: Parameters<ReturnType<Page["locator"]>["setInputFiles"]>[0]) {
+  if (isTable(page)) {
+    const [chooser] = await Promise.all([page.waitForEvent("filechooser"), button(page, name).click()]);
+    return chooser.setFiles(files);
+  }
+  await button(page, name).click();
+  await page.getByRole("dialog").getByLabel("Choose files").setInputFiles(files);
+}
+
 const pay = (cents: number, more: object = {}) => ({ id: randomUUID(), refund: false, received: true, date: "2026-10-02", cents, method: "Zelle", detail: "", draw: null, note: "", ...more });
 const save = (db: Db, house: string, cents: number, more: object = {}) => {
   const id = randomUUID();
@@ -54,7 +76,7 @@ test("the four bills, typed in by hand, add up", async ({ page, student }) => {
   await field(page, "Property address").fill("12 Maple St");
   await page.getByRole("navigation", { name: "This house" }).getByRole("link", { name: "Expenses" }).click();
   await expect(page).toHaveURL(/\/houses\/[0-9a-f-]+\/expenses$/);
-  await button(page, "Set the budget").click();
+  await button(page, "Set budget").click();
   await button(page, /^Use \$70,400, the rehab cost/).click();
   await expect(field(page, "Budget")).toHaveValue("70,400");
   await field(page, "Budget").fill("20,000");
@@ -62,38 +84,51 @@ test("the four bills, typed in by hand, add up", async ({ page, student }) => {
   await expect(summary(page)).toContainText("$20,000");
 
   const add = async (vendor: string, total: string, more: () => Promise<unknown> = async () => {}) => {
-    await button(page, "Add a bill").click();
-    await field(page, "Store or sub").fill(vendor);
-    await field(page, "Total bill").fill(total);
+    await startBill(page);
+    await typed(page, "Store or sub").fill(vendor);
+    await typed(page, "Total bill").fill(total);
     await more();
     await button(page, "Save bill").click();
     await expect(bill(page, vendor).first()).toBeVisible();
   };
   await add("Ray's Plumbing", "6,000", async () => {
+    await moreDetails(page);
     await page.getByLabel("Percent now, rest when done").check();
     await expect(page.getByText("$4,800 now and $1,200 when done")).toBeVisible();
-    await field(page, "Draw (optional)").fill("1");
-    await field(page, "Category").selectOption({ label: "Plumbing" });
+    await typed(page, "Draw").fill("1");
+    await typed(page, "Category").selectOption({ label: "Plumbing" });
   });
-  await expect(bill(page, "Ray's Plumbing")).toContainText("Still owe 1,200");
+  await expect(owed(page, "Ray's Plumbing")).toHaveText(isTable(page) ? "$1,200.00" : "Still owe 1,200.00");
   // Paid in full is the default, so a store receipt is a name and an amount.
-  await add("Home Depot", "$1,500", () => field(page, "Draw (optional)").fill(""));
-  await expect(bill(page, "Home Depot")).toContainText("Paid");
+  await add("Home Depot", "$1,500", async () => {
+    if (!isTable(page)) await moreDetails(page);
+    await typed(page, "Draw").fill("");
+  });
+  await expect(owed(page, "Home Depot")).toHaveText("Paid");
   await add("Tile Shop", "437.90");
-  await bill(page, "Tile Shop").getByText("More").click();
+  if (isTable(page)) await openDetails(page, "Tile Shop");
+  else await bill(page, "Tile Shop").getByText("More").click();
   await button(page, "Return or refund").click();
-  await expect(field(page, "Amount")).toHaveValue("437.90");
-  await button(page, "Save return").click();
-  await expect(bill(page, "Tile Shop")).toContainText("Refunded");
-  await add("Ace Roofing", "8500", () => page.getByLabel("Not paid yet").check());
-  for (const [amount, draw] of [["3,000", "1"], ["1,250", "2"], ["3,250", "2"]]) {
-    await bill(page, "Ace Roofing").getByRole("button", { name: "Record payment" }).click();
-    await field(page, "Amount").fill(amount);
-    await field(page, "Draw (optional)").fill(draw);
-    await button(page, "Save payment").click();
-    await expect(page.locator(".bills")).toBeVisible();
+  await expect(lastRow(page).getByLabel("Amount")).toHaveValue("437.90");
+  await button(page, isTable(page) ? "Save changes" : "Save return").click();
+  await expect(owed(page, "Tile Shop")).toHaveText("Refunded");
+  if (isTable(page)) await openDetails(page, "Tile Shop");
+  await add("Ace Roofing", "8500", async () => {
+    if (isTable(page)) await moreDetails(page);
+    await page.getByLabel("Not paid yet").check();
+  });
+  if (isTable(page)) await openDetails(page, "Ace Roofing");
+  for (const [amount, draw, left] of [["3,000", "1", "5,500.00"], ["1,250", "2", "4,250.00"], ["3,250", "2", "1,000.00"]]) {
+    if (!isTable(page)) await bill(page, "Ace Roofing").getByRole("button", { name: "Record payment" }).click();
+    else if (left === "5,500.00") await page.getByLabel("Part of it").check();
+    else await button(page, "Add a payment").click();
+    const first = isTable(page) && left === "5,500.00";
+    const row = first ? page.locator(".details-form") : lastRow(page);
+    await row.getByLabel(first ? "Paid now" : "Amount").fill(amount);
+    await row.getByLabel("Draw (optional)").fill(draw);
+    await button(page, isTable(page) ? "Save changes" : "Save payment").click();
+    await expect(owed(page, "Ace Roofing")).toHaveText(isTable(page) ? `$${left}` : `Still owe ${left}`);
   }
-  await expect(bill(page, "Ace Roofing")).toContainText("Still owe 1,000");
   for (const amount of ["$16,000", "$13,800", "$2,200", "$4,000"]) await expect(summary(page)).toContainText(amount);
   await expect(page.getByRole("img", { name: "80 percent of the budget is used" })).toBeVisible();
 
@@ -115,12 +150,14 @@ test("receipts: photos get small, PDFs stay as they are, and deleting removes th
   test.slow();
   const house = (await newHouse(student.db, "3 Paper St")).id;
   await openExpenses(page, house);
-  await button(page, "Add a bill").click();
-  await field(page, "Store or sub").fill("Lowe's");
-  await field(page, "Total bill").fill("99.95");
+  await startBill(page);
+  await typed(page, "Store or sub").fill("Lowe's");
+  await typed(page, "Total bill").fill("99.95");
   const [photo, pdf] = [await bigPhoto(), await smallPdf()];
   expect(photo.length).toBeGreaterThan(2_000_000);
-  await page.getByLabel("Choose files").setInputFiles([{ name: "IMG_1.JPG", mimeType: "image/jpeg", buffer: photo }, { name: "invoice.pdf", mimeType: "application/pdf", buffer: pdf }]);
+  const two = [{ name: "IMG_1.JPG", mimeType: "image/jpeg", buffer: photo }, { name: "invoice.pdf", mimeType: "application/pdf", buffer: pdf }];
+  if (isTable(page)) await attach(page, /^New bill: add receipts/, two);
+  else await page.getByLabel("Choose files").setInputFiles(two);
   await button(page, "Save bill").click();
   const row = bill(page, "Lowe's");
   await expect(row.getByRole("button", { name: "2 receipts for Lowe's" })).toBeVisible({ timeout: 30_000 });
@@ -139,7 +176,7 @@ test("receipts: photos get small, PDFs stay as they are, and deleting removes th
 
   if (project.name === "laptop") {
     await row.getByRole("button", { name: /2 receipts/ }).hover();
-    await expect.poll(() => row.locator(".receipt-preview img").evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(500);
+    await expect.poll(() => page.locator(".receipt-preview img").evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(500);
   }
   await row.getByRole("button", { name: /2 receipts/ }).click();
   const viewer = page.getByRole("dialog");
@@ -157,8 +194,9 @@ test("receipts: photos get small, PDFs stay as they are, and deleting removes th
   await expect(row.getByRole("button", { name: "1 receipt for Lowe's" })).toBeVisible();
   await button(page, "Undo").click();
   await expect(row.getByRole("button", { name: /2 receipts/ })).toBeVisible();
-  await row.getByText("More").click();
-  await row.getByRole("button", { name: "Delete" }).click();
+  if (isTable(page)) await openDetails(page, "Lowe's");
+  else await row.getByText("More").click();
+  await button(page, "Delete").click();
   await expect(page.getByText("No bills yet.")).toBeVisible();
   expect(await files(student.company.id, house)).toHaveLength(2);
   await expect.poll(async () => (await files(student.company.id, house)).length, { timeout: 20_000 }).toBe(0);
@@ -173,8 +211,7 @@ test("an iPhone photo becomes a JPG that opens everywhere", async ({ page, stude
   const house = (await newHouse(student.db, "5 Phone St")).id;
   await save(student.db, house, 5_000);
   await openExpenses(page, house);
-  await button(page, "No receipt for Home Depot. Add one").click();
-  await page.getByRole("dialog").getByLabel("Choose files").setInputFiles({ name: "IMG_2.HEIC", mimeType: "image/heic", buffer: readFileSync(sample) });
+  await attach(page, /^No receipt for Home Depot/, { name: "IMG_2.HEIC", mimeType: "image/heic", buffer: readFileSync(sample) });
   await expect(button(page, "1 receipt for Home Depot")).toBeVisible({ timeout: 40_000 });
   const [stored] = await must(student.db.from("receipts").select("type, bytes"));
   expect(stored.type).toBe("image/jpeg");
@@ -185,13 +222,15 @@ test("when an upload fails the bill is kept, and trying again works", async ({ p
   const house = (await newHouse(student.db, "4 Weak Signal Rd")).id;
   await openExpenses(page, house);
   await page.route("**/storage/v1/**", (route) => route.abort());
-  await button(page, "Add a bill").click();
-  await field(page, "Store or sub").fill("Menards");
-  await field(page, "Total bill").fill("20");
-  await page.getByLabel("Choose files").setInputFiles([
+  await startBill(page);
+  await typed(page, "Store or sub").fill("Menards");
+  await typed(page, "Total bill").fill("20");
+  const two = [
     { name: "bill.pdf", mimeType: "application/pdf", buffer: await smallPdf() },
     { name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("hello") },
-  ]);
+  ];
+  if (isTable(page)) await attach(page, /^New bill: add receipts/, two);
+  else await page.getByLabel("Choose files").setInputFiles(two);
   await button(page, "Save bill").click();
   await expect(page.getByText("bill.pdf is not saved.")).toBeVisible();
   await expect(page.getByText("notes.txt is not a JPG, PNG, HEIC or PDF file.")).toBeVisible();
@@ -227,15 +266,15 @@ test("finding, copying, merging, and what was typed is never lost", async ({ pag
   await expect(page.locator(".bill").first()).toContainText("Ace Roofing");
 
   // The same store under another name is caught, and the form survives a closed page.
-  await button(page, "Add a bill").click();
-  await field(page, "Store or sub").fill("HD");
+  await startBill(page);
+  await typed(page, "Store or sub").fill("HD");
   await expect(button(page, "Home Depot?")).toBeVisible();
-  await field(page, "Total bill").fill("6,543.21");
-  await field(page, "Description").fill("Half typed");
+  await typed(page, "Total bill").fill("6,543.21");
+  await typed(page, "Description").fill("Half typed");
   await page.reload();
   await expect(page.locator(".page-body")).not.toHaveAttribute("inert");
-  await button(page, "Add a bill").click();
-  await expect(field(page, "Total bill")).toHaveValue("6,543.21");
+  await startBill(page);
+  await expect(typed(page, "Total bill")).toHaveValue("6,543.21");
   await button(page, "Save bill").click();
   await expect(bill(page, "Half typed")).toBeVisible();
   await expect(summary(page)).toContainText("Over budget by $2,543.21");
@@ -248,22 +287,22 @@ test("finding, copying, merging, and what was typed is never lost", async ({ pag
   await button(page, "Bills").click();
   await expect(bill(page, "Half typed")).toContainText("Home Depot");
 
-  await bill(page, "Half typed").getByText("More").click();
-  await bill(page, "Half typed").getByRole("button", { name: "Duplicate" }).click();
-  await expect(field(page, "Description")).toHaveValue("Half typed");
-  await button(page, "Close").click();
-  await bill(page, "Lumber").getByRole("button", { name: "Edit Home Depot" }).click();
+  if (isTable(page)) await bill(page, "Half typed").getByRole("button", { name: /^Details of/ }).click();
+  else await bill(page, "Half typed").getByText("More").click();
+  await button(page, "Duplicate").click();
+  await expect(typed(page, "Description")).toHaveValue("Half typed");
+  await button(page, isTable(page) ? "Clear" : "Close").click();
+  await bill(page, "Lumber").getByRole("button", { name: isTable(page) ? "Details of Home Depot" : "Edit Home Depot" }).click();
   await field(page, "Amount").fill("1,600");
   await expect(page.getByText("They come to $100 more than the bill.")).toBeVisible();
-  await button(page, "Close").click();
+  await button(page, isTable(page) ? "Cancel" : "Close").click();
   await expect(bill(page, "Lumber")).toContainText("$1,500");
 });
 
 test("one company cannot open another's expenses or receipts", async ({ page, student, browser }) => {
   const house = await specHouse(student.db);
   await openExpenses(page, house);
-  await button(page, /^No receipt for Ace/).click();
-  await page.getByRole("dialog").getByLabel("Choose files").setInputFiles({ name: "a.pdf", mimeType: "application/pdf", buffer: await smallPdf() });
+  await attach(page, /^No receipt for Ace/, { name: "a.pdf", mimeType: "application/pdf", buffer: await smallPdf() });
   await expect(button(page, "1 receipt for Ace Roofing")).toBeVisible();
   const [{ id }] = await must(student.db.from("receipts").select("id"));
 
@@ -292,8 +331,7 @@ test("a house deleted 30 days ago takes its bills and every receipt file with it
   for (const { id } of [old, recent]) {
     await save(student.db, id, 1_000);
     await openExpenses(page, id);
-    await button(page, /^No receipt for/).click();
-    await page.getByRole("dialog").getByLabel("Choose files").setInputFiles({ name: "a.pdf", mimeType: "application/pdf", buffer: await smallPdf() });
+    await attach(page, /^No receipt for/, { name: "a.pdf", mimeType: "application/pdf", buffer: await smallPdf() });
     await expect(button(page, "1 receipt for Home Depot")).toBeVisible();
   }
   // Only the owner of the database can move these dates. For everyone else the 30 days start on the day of deleting.
@@ -313,8 +351,7 @@ test("every download matches the screen", async ({ page, student }, { project })
   test.slow();
   const house = await specHouse(student.db);
   await openExpenses(page, house);
-  await button(page, /^No receipt for Ace/).click();
-  await page.getByRole("dialog").getByLabel("Choose files").setInputFiles([
+  await attach(page, /^No receipt for Ace/, [
     { name: "a.pdf", mimeType: "application/pdf", buffer: await smallPdf() }, { name: "b.jpg", mimeType: "image/jpeg", buffer: await bigPhoto() },
   ]);
   await expect(button(page, "2 receipts for Ace Roofing")).toBeVisible({ timeout: 30_000 });
@@ -384,7 +421,8 @@ test.describe("fits every screen and can be used by everyone", () => {
     await look(page, project.name, "bills");
     await button(page, "Filters").click();
     await field(page, "Dates paid").selectOption({ label: "Pick dates" });
-    await page.locator(".menu > summary").first().click();
+    if (isTable(page)) await openDetails(page, "Ace Roofing");
+    else await page.locator(".menu > summary").first().click();
     await look(page, project.name, "filters");
     await page.goto("/houses");
     await page.getByRole("link", { name: /^Expenses of 1234 The Longest/ }).click();
@@ -394,9 +432,12 @@ test.describe("fits every screen and can be used by everyone", () => {
   test("the form", async ({ page, student }, { project }) => {
     test.slow();
     await fullHouse(page, student.db);
-    await button(page, "Add a bill").click();
+    // The form of a phone and the empty row of a computer, each with everything open.
+    await startBill(page);
+    await moreDetails(page);
     await page.getByLabel("Percent now, rest when done").check();
     await look(page, project.name, "new bill");
+    if (isTable(page)) return;
     await button(page, "Close").click();
     await button(page, "Edit Ace Roofing").click();
     await look(page, project.name, "edit");
@@ -412,4 +453,158 @@ test.describe("fits every screen and can be used by everyone", () => {
       await look(page, project.name, edit);
     });
   }
+});
+
+test.describe("the table of a computer", () => {
+  test.beforeEach(({}, { project }) => test.skip(project.name !== "laptop", "Phones have cards."));
+
+  test("five bills with only the keyboard", async ({ page, student }) => {
+    const house = (await newHouse(student.db, "5 Keys St")).id;
+    await openExpenses(page, house);
+    await expect(page.getByText("No bills yet.")).toBeVisible();
+    await typed(page, "Store or sub").focus();
+    for (let i = 1; i <= 5; i++) {
+      // The keyboard is back in the empty row by itself after every save.
+      await expect(typed(page, "Store or sub")).toBeFocused();
+      await page.keyboard.type(`Store ${i}`);
+      await page.keyboard.press("Tab");
+      await page.keyboard.type(`Thing ${i}`);
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Tab");
+      await page.keyboard.type(`${i}00.50`);
+      // The fifth one is paid only in part.
+      if (i === 5) {
+        await page.keyboard.press("Tab");
+        await page.keyboard.type("200");
+      }
+      await page.keyboard.press("Enter");
+    }
+    await expect(page.locator(".bill")).toHaveCount(5);
+    await expect(owed(page, "Store 5")).toHaveText("$300.50");
+    await expect(owed(page, "Store 4")).toHaveText("Paid");
+    const foot = page.locator("tfoot");
+    for (const amount of ["$1,502.50", "$1,202.00", "$300.50"]) await expect(foot).toContainText(amount);
+    await expect(foot).toContainText("Left in budget\u2013");
+    expect(await must(student.db.from("bills").select("total").order("total"))).toEqual([10_050, 20_050, 30_050, 40_050, 50_050].map((total) => ({ total })));
+  });
+
+  test("cells: click to change, Tab moves on, Escape cancels, and payment history is safe", async ({ page, student }) => {
+    const house = await specHouse(student.db);
+    await openExpenses(page, house);
+    const cell = (vendor: string, column: string) => bill(page, vendor).locator(`.col-${column}`);
+    const stored = async (vendor: string) => {
+      const book = await (await page.request.get(`/api/expenses/${house}`)).json();
+      const { id } = book.vendors.find(({ name }: { name: string }) => name === vendor);
+      return book.bills.find((each: { vendor: string }) => each.vendor === id);
+    };
+    await cell("Ray's Plumbing", "description").getByRole("button").click();
+    await page.keyboard.type("Not this");
+    await page.keyboard.press("Escape");
+    await expect(cell("Ray's Plumbing", "description")).toContainText("Pipes");
+    await expect(cell("Ray's Plumbing", "description").getByRole("button")).toBeFocused();
+
+    // Two cells one after the other, faster than the first one is saved.
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("New pipes");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    await page.keyboard.type("7,000");
+    await page.keyboard.press("Enter");
+    await expect(owed(page, "Ray's Plumbing")).toHaveText("$2,200.00");
+    await cell("Ray's Plumbing", "paid").getByRole("button").click();
+    await page.keyboard.type("5000");
+    await page.keyboard.press("Enter");
+    await expect(owed(page, "Ray's Plumbing")).toHaveText("$2,000.00");
+    await cell("Ray's Plumbing", "status").getByRole("button").click();
+    await page.getByLabel("Job status of Ray's Plumbing").selectOption("Done");
+    await expect.poll(() => stored("Ray's Plumbing")).toMatchObject({ description: "New pipes", cents: 700_000, status: "Done", payments: [{ cents: 500_000, draw: 1 }] });
+
+    // Something that is not an amount stays in the box, with words about it.
+    await cell("Ray's Plumbing", "total").getByRole("button").click();
+    await page.keyboard.type("abc");
+    await page.keyboard.press("Enter");
+    await expect(page.getByText("Type the total of the bill")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(cell("Ray's Plumbing", "total")).toContainText("$7,000.00");
+
+    // Three payments: the cell opens the list, and nothing about them changes.
+    await cell("Ace Roofing", "paid").getByRole("button").click();
+    await expect(page.locator(".bill-details fieldset.pay-row")).toHaveCount(3);
+    await expect(page.getByLabel("Paid of Ace Roofing")).toHaveCount(0);
+    expect((await stored("Ace Roofing")).payments.map(({ cents }: { cents: number }) => cents)).toEqual([300_000, 125_000, 325_000]);
+  });
+
+  test("a photo dropped on a row, and bills that could not be sent", async ({ page, student }) => {
+    const house = await specHouse(student.db);
+    await openExpenses(page, house);
+    const data = await page.evaluateHandle((bytes) => {
+      const transfer = new DataTransfer();
+      transfer.items.add(new File([new Uint8Array(bytes)], "dropped.pdf", { type: "application/pdf" }));
+      return transfer;
+    }, [...(await smallPdf())]);
+    for (const event of ["dragover", "drop"]) await bill(page, "Ace Roofing").dispatchEvent(event, { dataTransfer: data });
+    await expect(button(page, "1 receipt for Ace Roofing")).toBeVisible();
+
+    await page.route("**/api/expenses/**", (route) => route.abort());
+    await typed(page, "Store or sub").fill("Weak Signal Co");
+    await typed(page, "Total bill").fill("75");
+    await page.keyboard.press("Enter");
+    await expect(page.getByText("Weak Signal Co, $75, is not saved.")).toBeVisible();
+    await page.unroute("**/api/expenses/**");
+    await button(page, "Try again").click();
+    await expect(bill(page, "Weak Signal Co")).toBeVisible();
+    await expect(page.getByText("is not saved.")).toHaveCount(0);
+  });
+
+  test("the header, the store and the totals stay in view, and only the table moves sideways", async ({ page, student }) => {
+    test.slow();
+    const house = (await newHouse(student.db, "40 Rows Rd")).id;
+    for (let i = 0; i < 40; i++) await save(student.db, house, 12_345_678 + i, { vendorName: `Store ${i}`, payments: [pay(100, { draw: 1 + (i % 7) })] });
+    for (const width of [768, 1280, 1640]) {
+      await page.setViewportSize({ width, height: 800 });
+      await openExpenses(page, house);
+      const sheet = page.locator(".sheet");
+      await sheet.evaluate((box) => box.scrollTo(300, 600));
+      const [box, head, store, foot] = await Promise.all([sheet, page.locator("thead th").first(), page.locator("thead .col-vendorName"), page.locator("tfoot td").first()].map((part) => part.boundingBox()));
+      expect(Math.abs(head!.y - box!.y)).toBeLessThan(3);
+      expect(store!.x).toBeGreaterThanOrEqual(box!.x - 1);
+      expect(Math.abs(foot!.y + foot!.height - box!.y - box!.height)).toBeLessThan(20);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+      const heights = await page.locator(".bill").evaluateAll((rows) => [...new Set(rows.map((row) => Math.round(row.getBoundingClientRect().height)))]);
+      expect(heights).toEqual([45]);
+    }
+  });
+});
+
+test.describe("the form of a phone", () => {
+  test.beforeEach(({}, { project }) => test.skip(project.name === "laptop", "A computer has the table."));
+
+  test("it fills the screen, Save stays above the keyboard, and the bar hides nothing", async ({ page, student }) => {
+    const house = await specHouse(student.db);
+    await openExpenses(page, house);
+    const add = button(page, "Add bill");
+    await expect(add).toBeInViewport();
+    expect((await add.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+    const lastWords = await page.locator(".site-footer").boundingBox();
+    expect(lastWords!.y + lastWords!.height).toBeLessThanOrEqual((await page.locator(".add-bar").boundingBox())!.y + 1);
+
+    await add.click();
+    const { width, height } = page.viewportSize()!;
+    const screen = await page.locator(".bill-screen").boundingBox();
+    expect(screen).toMatchObject({ x: 0, y: 0 });
+    expect(Math.abs(screen!.width - width) + Math.abs(screen!.height - height)).toBeLessThan(3);
+    // Boxes are under each other, each as wide as the next.
+    const boxes = await Promise.all(["Store or sub", "Total bill", "Date", "Description"].map(async (label) => (await field(page, label).locator("xpath=..").boundingBox())!));
+    expect(new Set(boxes.map((box) => Math.round(box.x))).size).toBe(1);
+    expect(new Set(boxes.map((box) => Math.round(box.width))).size).toBe(1);
+
+    // A keyboard leaves less of the screen free. Playwright has none, so the page is told what a phone would tell it.
+    await page.evaluate(() => {
+      Object.defineProperty(window.visualViewport!, "height", { value: 380, configurable: true });
+      window.visualViewport!.dispatchEvent(new Event("resize"));
+    });
+    const save = await button(page, "Save bill").boundingBox();
+    expect(save!.y + save!.height).toBeLessThanOrEqual(380);
+  });
 });
