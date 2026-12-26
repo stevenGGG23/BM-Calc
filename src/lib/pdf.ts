@@ -59,7 +59,7 @@ interface MeasuredRow {
   height: number;
 }
 
-class Report {
+export class Report {
   readonly doc = new jsPDF({ unit: "pt", format: "letter", compress: true });
   /** How far down each of the two columns has been filled. */
   private filled = [TOP, TOP];
@@ -194,7 +194,7 @@ class Report {
   }
 
   /** The navy band, the name of the house and the headline figures. */
-  addTop(title: string, facts: string, logo: Uint8Array | null, figures: [string, string][], rating: Rating | null) {
+  addTop(title: string, facts: string, logo: Uint8Array | null, figures: [string, string][], rating: Rating | null, kind = "House flip report") {
     const { doc } = this;
     doc.setFillColor(navy).rect(0, 0, PAGE.width, 78, "F");
     if (logo) {
@@ -205,7 +205,7 @@ class Report {
       doc.text(brand.name, MARGIN, 45);
     }
     this.font(15, "#FFFFFF", true);
-    doc.text("House flip report", PAGE.width - MARGIN, 38, { align: "right" });
+    doc.text(kind, PAGE.width - MARGIN, 38, { align: "right" });
     this.font(9, "#FFFFFF");
     doc.text(`Made ${formatDay(new Date())}`, PAGE.width - MARGIN, 53, { align: "right" });
 
@@ -230,6 +230,8 @@ class Report {
       this.font(8, gray);
       doc.text(printable(label), x + 9, y + 15);
       this.font(15, navy, true);
+      // A very large amount is printed smaller, so it stays in its box.
+      this.font(Math.min(15, (15 * (width - 18)) / doc.getTextWidth(value)), navy, true);
       doc.text(value, x + 9, y + 34);
     });
     this.filled = [y + 58, y + 58];
@@ -267,7 +269,7 @@ class Report {
   }
 
   /** The same footer on every page, once the number of pages is known. */
-  finish() {
+  finish(small: string = disclaimer) {
     const { doc } = this;
     const pages = doc.getNumberOfPages();
     const contacts = brand.contacts.map(({ name, phone }) => `${name} ${phone}`).join("   ");
@@ -279,7 +281,7 @@ class Report {
       doc.text(`${brand.name}   ${contacts}`, MARGIN, y + 13);
       doc.text(`Page ${page} of ${pages}`, PAGE.width - MARGIN, y + 13, { align: "right" });
       this.font(7.5, gray);
-      doc.text(disclaimer, MARGIN, y + 24);
+      doc.text(small, MARGIN, y + 24);
     }
   }
 }
@@ -355,9 +357,14 @@ export function reportName(deal: Deal): string {
   return `house-flip-report${place && `-${place}`}.pdf`;
 }
 
-export async function downloadReport(deal: Deal, numbers: Numbers): Promise<void> {
+/** Null when it cannot be reached. The report then prints the name instead. */
+export async function pdfLogo(): Promise<Uint8Array | null> {
   const logo = await fetch(brand.logo.forPdf)
     .then((response) => (response.ok ? response.arrayBuffer() : null))
     .catch(() => null);
-  buildReport(deal, numbers, logo && new Uint8Array(logo)).save(reportName(deal));
+  return logo && new Uint8Array(logo);
+}
+
+export async function downloadReport(deal: Deal, numbers: Numbers): Promise<void> {
+  buildReport(deal, numbers, await pdfLogo()).save(reportName(deal));
 }

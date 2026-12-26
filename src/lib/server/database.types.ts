@@ -5,7 +5,85 @@ export type Database = {
   
   "public": {
           Tables: {
-            "companies": {
+            "bills": {
+                  Row: {
+                    "billed_on": string,"category_id": string | null,"company_id": string,"created_at": string,"deleted_at": string | null,"description": string,"house_id": string,"id": string,"job_status": string,"last_save": string | null,"note": string,"revision": number,"total": number,"vendor_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "billed_on": string,"category_id"?: string | null,"company_id"?: string,"created_at"?: string,"deleted_at"?: string | null,"description"?: string,"house_id": string,"id": string,"job_status"?: string,"last_save"?: string | null,"note"?: string,"revision"?: number,"total": number,"vendor_id"?: string | null
+                  }
+                  Update: {
+                    "billed_on"?: string,"category_id"?: string | null,"company_id"?: string,"created_at"?: string,"deleted_at"?: string | null,"description"?: string,"house_id"?: string,"id"?: string,"job_status"?: string,"last_save"?: string | null,"note"?: string,"revision"?: number,"total"?: number,"vendor_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bills_category_id_company_id_fkey"
+      columns: ["category_id","company_id"]
+isOneToOne: false
+      referencedRelation: "categories"
+      referencedColumns: ["id","company_id"]
+    },{
+      foreignKeyName: "bills_house_id_company_id_fkey"
+      columns: ["house_id","company_id"]
+isOneToOne: false
+      referencedRelation: "houses"
+      referencedColumns: ["id","company_id"]
+    },{
+      foreignKeyName: "bills_vendor_id_company_id_fkey"
+      columns: ["vendor_id","company_id"]
+isOneToOne: false
+      referencedRelation: "vendors"
+      referencedColumns: ["id","company_id"]
+    }
+                  ]
+                },"categories": {
+                  Row: {
+                    "company_id": string,"id": string,"name": string,"position": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id"?: string,"id"?: string,"name": string,"position"?: number
+                  }
+                  Update: {
+                    "company_id"?: string,"id"?: string,"name"?: string,"position"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "categories_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"category_budgets": {
+                  Row: {
+                    "budget": number,"category_id": string,"company_id": string,"house_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "budget": number,"category_id": string,"company_id"?: string,"house_id": string
+                  }
+                  Update: {
+                    "budget"?: number,"category_id"?: string,"company_id"?: string,"house_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "category_budgets_category_id_company_id_fkey"
+      columns: ["category_id","company_id"]
+isOneToOne: false
+      referencedRelation: "categories"
+      referencedColumns: ["id","company_id"]
+    },{
+      foreignKeyName: "category_budgets_house_id_company_id_fkey"
+      columns: ["house_id","company_id"]
+isOneToOne: false
+      referencedRelation: "houses"
+      referencedColumns: ["id","company_id"]
+    }
+                  ]
+                },"companies": {
                   Row: {
                     "created_at": string,"deleted_at": string | null,"disabled_at": string | null,"id": string,"name": string
                   }
@@ -19,16 +97,36 @@ export type Database = {
                   Relationships: [
                     
                   ]
-                },"houses": {
+                },"draws": {
                   Row: {
-                    "address": string,"company_id": string,"created_at": string,"deal": NonNullable<Json>,"deleted_at": string | null,"id": string,"revision": number,"updated_at": string,"updated_by": string | null
+                    "company_id": string,"house_id": string,"note": string,"number": number,"received": number | null,"received_on": string | null,"requested": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: never,"company_id"?: string,"created_at"?: string,"deal": NonNullable<Json>,"deleted_at"?: string | null,"id": string,"revision"?: number,"updated_at"?: string,"updated_by"?: string | null
+                    "company_id"?: string,"house_id": string,"note"?: string,"number": number,"received"?: number | null,"received_on"?: string | null,"requested"?: number | null
                   }
                   Update: {
-                    "address"?: never,"company_id"?: string,"created_at"?: string,"deal"?: NonNullable<Json>,"deleted_at"?: string | null,"id"?: string,"revision"?: number,"updated_at"?: string,"updated_by"?: string | null
+                    "company_id"?: string,"house_id"?: string,"note"?: string,"number"?: number,"received"?: number | null,"received_on"?: string | null,"requested"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "draws_house_id_company_id_fkey"
+      columns: ["house_id","company_id"]
+isOneToOne: false
+      referencedRelation: "houses"
+      referencedColumns: ["id","company_id"]
+    }
+                  ]
+                },"houses": {
+                  Row: {
+                    "address": string,"budget": number | null,"company_id": string,"created_at": string,"deal": NonNullable<Json>,"deleted_at": string | null,"id": string,"revision": number,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address"?: never,"budget"?: number | null,"company_id"?: string,"created_at"?: string,"deal": NonNullable<Json>,"deleted_at"?: string | null,"id": string,"revision"?: number,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "address"?: never,"budget"?: number | null,"company_id"?: string,"created_at"?: string,"deal"?: NonNullable<Json>,"deleted_at"?: string | null,"id"?: string,"revision"?: number,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -43,6 +141,26 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "people"
       referencedColumns: ["id"]
+    }
+                  ]
+                },"payments": {
+                  Row: {
+                    "amount": number,"bill_id": string,"company_id": string,"detail": string,"draw": number | null,"house_id": string,"id": string,"is_refund": boolean,"method": string,"note": string,"paid_on": string,"position": number,"received": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount": number,"bill_id": string,"company_id"?: string,"detail"?: string,"draw"?: number | null,"house_id": string,"id": string,"is_refund"?: boolean,"method": string,"note"?: string,"paid_on": string,"position"?: number,"received"?: boolean
+                  }
+                  Update: {
+                    "amount"?: number,"bill_id"?: string,"company_id"?: string,"detail"?: string,"draw"?: number | null,"house_id"?: string,"id"?: string,"is_refund"?: boolean,"method"?: string,"note"?: string,"paid_on"?: string,"position"?: number,"received"?: boolean
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "payments_bill_id_house_id_company_id_fkey"
+      columns: ["bill_id","house_id","company_id"]
+isOneToOne: false
+      referencedRelation: "bills"
+      referencedColumns: ["id","house_id","company_id"]
     }
                   ]
                 },"people": {
@@ -63,6 +181,52 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "companies"
       referencedColumns: ["id"]
+    }
+                  ]
+                },"receipts": {
+                  Row: {
+                    "bill_id": string,"bytes": number,"company_id": string,"created_at": string,"deleted_at": string | null,"house_id": string,"id": string,"name": string,"path": string,"type": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bill_id": string,"bytes": number,"company_id"?: string,"created_at"?: string,"deleted_at"?: string | null,"house_id": string,"id": string,"name": string,"path": string,"type": string
+                  }
+                  Update: {
+                    "bill_id"?: string,"bytes"?: number,"company_id"?: string,"created_at"?: string,"deleted_at"?: string | null,"house_id"?: string,"id"?: string,"name"?: string,"path"?: string,"type"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "receipts_bill_id_house_id_company_id_fkey"
+      columns: ["bill_id","house_id","company_id"]
+isOneToOne: false
+      referencedRelation: "bills"
+      referencedColumns: ["id","house_id","company_id"]
+    }
+                  ]
+                },"vendors": {
+                  Row: {
+                    "company_id": string,"created_at": string,"id": string,"key": string,"merged_into": string | null,"name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id"?: string,"created_at"?: string,"id"?: string,"key"?: never,"merged_into"?: string | null,"name": string
+                  }
+                  Update: {
+                    "company_id"?: string,"created_at"?: string,"id"?: string,"key"?: never,"merged_into"?: string | null,"name"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "vendors_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "vendors_merged_into_company_id_fkey"
+      columns: ["merged_into","company_id"]
+isOneToOne: false
+      referencedRelation: "vendors"
+      referencedColumns: ["id","company_id"]
     }
                   ]
                 }
@@ -146,8 +310,19 @@ isOneToOne: false
               "path": string
             }[]
                            },
+"cleanup_list_loose_files":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "path": string
+            }[]
+                           },
 "cleanup_rest":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"expense_book":
+{ Args: { "house": string }; Returns: Json
+                           },
+"find_or_add_vendor":
+{ Args: { "vendor_name": string }; Returns: string
                            },
 "finish_sign_in":
 { Args: { "email_key": string }; Returns: undefined
@@ -155,15 +330,27 @@ isOneToOne: false
 "make_first_admin":
 { Args: { "company_name": string,"person": string,"person_name": string }; Returns: undefined
                            },
+"merge_vendors":
+{ Args: { "into_vendor": string,"old_vendor": string }; Returns: undefined
+                           },
 "my_session":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "password_was_chosen":
 { Args: { "person": string }; Returns: undefined
                            },
+"purge_expenses":
+{ Args: { "older_than": string,"only_house"?: string,"only_id"?: string }; Returns: {
+              "path": string
+            }[]
+                           },
+"save_bill":
+{ Args: { "bill": Json,"house": string,"save": string }; Returns: undefined
+                           },
 "save_house":
 { Args: { "changes": Json,"house": string,"is_new": boolean }; Returns: {
               "address": string,
+"budget": number | null,
 "company_id": string,
 "created_at": string,
 "deal": NonNullable<Json>,

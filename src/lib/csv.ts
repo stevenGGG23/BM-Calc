@@ -29,7 +29,7 @@ function quote(text: string): string {
   return /[,"\n\r]/.test(escaped) ? `"${escaped}"` : escaped;
 }
 
-function cell(text: string): string {
+export function cell(text: string): string {
   return quote(safe(text));
 }
 

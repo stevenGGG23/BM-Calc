@@ -20,7 +20,7 @@ import {
 } from "./tables";
 
 /** Brand colors for the workbook. */
-const COLOR = {
+export const COLOR = {
   navy: "101012",
   gold: "F2AA3B",
   offWhite: "F5F4F0",
@@ -35,19 +35,19 @@ type ExcelJS = typeof import("exceljs");
 type Workbook = InstanceType<ExcelJS["Workbook"]>;
 type Worksheet = ReturnType<Workbook["addWorksheet"]>;
 
-function headerFill(color: string) {
+export function headerFill(color: string) {
   return { type: "pattern" as const, pattern: "solid" as const, fgColor: { argb: `FF${color}` } };
 }
 
-function headerFont(color = COLOR.white) {
+export function headerFont(color = COLOR.white) {
   return { name: "Calibri", size: 11, bold: true, color: { argb: `FF${color}` } };
 }
 
-function bodyFont(bold = false) {
+export function bodyFont(bold = false) {
   return { name: "Calibri", size: 11, bold };
 }
 
-function lossFont() {
+export function lossFont() {
   return { name: "Calibri", size: 11, color: { argb: `FF${COLOR.loss}` } };
 }
 
@@ -121,7 +121,7 @@ function writeTable(ws: Worksheet, table: Table, startRow: number): number {
   return r;
 }
 
-function setupSheet(ws: Worksheet, title: string) {
+export function setupSheet(ws: Worksheet, title: string) {
   ws.properties.defaultRowHeight = 15;
   ws.views = [{ state: "frozen", xSplit: 0, ySplit: 1 }];
   ws.pageSetup = { orientation: "portrait", fitToPage: true, fitToWidth: 1, fitToHeight: 0 };

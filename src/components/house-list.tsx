@@ -128,9 +128,14 @@ export function HouseList({ company, houses }: { company: string; houses: HouseR
                     {house.updatedBy && ` by ${house.updatedBy}`}
                   </span>
                 </Link>
-                <button type="button" className="button" aria-label={`Delete ${houseName(house.address)}`} onClick={() => setRemoving(house)}>
-                  Delete
-                </button>
+                <div className="button-row">
+                  <Link href={`/houses/${house.id}/expenses`} prefetch={false} className="button" aria-label={`Expenses of ${houseName(house.address)}`}>
+                    Expenses
+                  </Link>
+                  <button type="button" className="button" aria-label={`Delete ${houseName(house.address)}`} onClick={() => setRemoving(house)}>
+                    Delete
+                  </button>
+                </div>
               </li>
             ))}
           </ul>

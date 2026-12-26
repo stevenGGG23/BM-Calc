@@ -12,6 +12,7 @@ import { ask, onStatus, refreshHouse, retrySave, saveStatus, type SaveStatus } f
 import { createStore, StoreContext, useApp, type Opened } from "@/lib/store";
 import { CashCalculator } from "./cash-calculator";
 import { FlipCalculator } from "./flip-calculator";
+import { HouseTabs } from "./house-tabs";
 import { OutOfPocketCalculator } from "./out-of-pocket-calculator";
 import { RehabCalculator } from "./rehab-calculator";
 
@@ -35,9 +36,13 @@ function HouseBar() {
       <span className="house-bar-state" role="status">
         {house ? words[state] : example ? "Change a number to save it as your own" : "Saves as you type"}
       </span>
-      <Link href="/houses" prefetch={false}>
-        All houses
-      </Link>
+      {house ? (
+        <HouseTabs house={house} current="deal" />
+      ) : (
+        <Link href="/houses" prefetch={false}>
+          All houses
+        </Link>
+      )}
     </div>
   );
 }
