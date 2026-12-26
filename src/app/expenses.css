@@ -113,22 +113,17 @@ ul.bills {
 
 li.bill {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 10px 12px;
-  padding: 12px 16px;
+  position: relative;
+  grid-template-columns: 44px minmax(0, 1fr) auto 44px;
+  align-items: center;
+  gap: 2px 8px;
+  padding: 12px 4px 12px 12px;
   background: #fff;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   box-shadow: 0 2px 8px rgb(16 16 18 / 5%);
   /* Keeps a bill that is scrolled to clear of the totals. */
   scroll-margin-top: 180px;
-}
-
-.bill-main {
-  display: grid;
-  align-content: start;
-  gap: 2px;
-  min-width: 0;
 }
 
 li.bill h2 {
@@ -142,15 +137,6 @@ li.bill p {
 
 li.bill .help {
   font-size: 0.875rem;
-}
-
-.bill-money {
-  display: grid;
-  align-content: start;
-  justify-items: end;
-  gap: 4px;
-  max-width: 180px;
-  text-align: right;
 }
 
 .bill-money strong {
@@ -167,19 +153,103 @@ li.bill .help {
   background: var(--okay-tint);
 }
 
-.bill-actions {
-  display: flex;
+/* Name and amount on the first line, date and what is owed on the last. */
+.bill-main,
+.bill-money {
+  display: contents;
+}
+
+li.bill > .receipt-button {
+  grid-row: 1 / span 3;
+  align-self: start;
+}
+
+li.bill h2 {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+}
+
+.bill-money strong {
+  grid-column: 3;
+  grid-row: 1;
+  text-align: right;
+}
+
+li.bill .bill-words {
+  grid-column: 2 / 4;
+  grid-row: 2;
+}
+
+li.bill .bill-day {
+  grid-column: 2;
+  grid-row: 3;
+}
+
+.bill-money .status {
+  grid-column: 3 / -1;
+  grid-row: 3;
+  justify-self: end;
+  margin-right: 8px;
+}
+
+li.bill > .bill-upload {
   grid-column: 1 / -1;
-  flex-wrap: wrap;
-  gap: 8px;
 }
 
-.expenses .bill-actions .button {
-  padding-inline: 8px;
+li.bill h2 button {
+  min-width: 44px;
+  min-height: 44px;
+  width: 100%;
+  margin-block: -10px;
+  padding: 10px 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
-.bill-actions .is-missing {
+/* The whole card opens the bill, except for its own buttons. */
+li.bill h2 button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius);
+}
+
+li.bill > .receipt-button {
+  position: relative;
+  z-index: 1;
+}
+
+li.bill > .is-missing {
   border-style: dashed;
+}
+
+li.bill > .menu {
+  display: contents;
+}
+
+li.bill > .menu > summary {
+  position: relative;
+  z-index: 1;
+  grid-column: 4;
+  grid-row: 1 / span 2;
+  align-self: start;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--gray);
+}
+
+li.bill .menu-items {
+  position: relative;
+  z-index: 1;
+  grid-column: 1 / -1;
+  padding: 4px 8px 0 0;
 }
 
 .bill-upload {
@@ -398,14 +468,14 @@ li.bill .help {
 }
 
 .bill-words,
-li.bill h2 {
+.bill-title {
   overflow: hidden;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 1;
 }
 
-li.bill h2 {
+.bill-title {
   -webkit-line-clamp: 2;
 }
 

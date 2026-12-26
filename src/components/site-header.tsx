@@ -18,8 +18,10 @@ const places = [
 export function SiteHeader({ signedIn, admin }: { signedIn: boolean; admin: boolean }) {
   const pathname = usePathname();
   const current = (path: string) => (path === pathname ? "page" : undefined);
+  // A phone only shows the calculators where they are used.
+  const calculating = calculators.some(({ path }) => path === pathname);
   return (
-    <header className="site-header">
+    <header className={calculating ? "site-header" : "site-header is-quiet"}>
       <div className="wrap">
         <Link href={signedIn ? "/" : "/sign-in"} prefetch={false} className="site-logo" aria-label={`${brand.name}, home`}>
           {/* eslint-disable-next-line @next/next/no-img-element -- small SVG files gain nothing from next/image */}

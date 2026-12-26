@@ -14,6 +14,11 @@ const contact = (page: Page, name: string) => page.locator(".contact").filter({ 
 const pay = (cents: number, date: string) => ({ id: randomUUID(), refund: false, received: true, date, cents, method: "Zelle", detail: "", draw: null, note: "" });
 const save = (db: Db, house: string, vendorName: string, cents: number, payments: object[]) =>
   must(db.rpc("save_bill", { house, bill: { id: randomUUID(), revision: 0, date: "2026-10-01", vendorName, description: "Work", cents, category: null, status: "Done", note: "", payments } as never, save: randomUUID() }).then((answer) => ({ ...answer, data: true })));
+/** On a phone, Edit and Delete are behind one button. */
+const more = async (page: Page, name: string) => {
+  const toggle = contact(page, name).locator(".contact-actions [aria-expanded]:visible");
+  if (page.viewportSize()!.width < 768 && (await toggle.getAttribute("aria-expanded")) === "false") await toggle.click();
+};
 const openContacts = async (page: Page) => {
   await page.goto("/contacts");
   await expect(page.locator(".page-body")).not.toHaveAttribute("inert");
@@ -31,6 +36,8 @@ test("ticking stages moves the bar, saves a date and a note, and shows in the li
   for (const name of names.slice(1, 5)) await page.getByLabel(name, { exact: true }).check();
   await expect(progress(page)).toContainText("50% done. Next: Cabinets and tile");
   await page.getByLabel("Date Demo was done").fill("2026-03-15");
+  await button(page, "Add a note on Framing").click();
+  await expect(field(page, "Note on Framing")).toBeFocused();
   await field(page, "Note on Framing").fill("Two walls moved");
   await field(page, "Note on Framing").blur();
   await expect.poll(async () => (await stages(id)).slice(0, 2)).toMatchObject([{ done_on: "2026-03-15" }, { note: "Two walls moved" }]);
@@ -148,6 +155,7 @@ test("subs: add, call, W-9, totals over all houses, filters, delete and undo", a
   await page.getByLabel("Trade").selectOption("Plumbing");
   await expect(ray).toBeVisible();
 
+  await more(page, "Ray's Plumbing");
   await button(page, "Delete Ray's Plumbing").click();
   await expect(page.getByText("Ray's Plumbing was deleted from Subs. The bills are still there.")).toBeVisible();
   await expect(ray).toHaveCount(0);
@@ -155,6 +163,7 @@ test("subs: add, call, W-9, totals over all houses, filters, delete and undo", a
   await button(page, "Undo").click();
   await expect(ray).toBeVisible();
   // Adding someone again who was deleted keeps the phone number and the W-9.
+  await more(page, "Ray's Plumbing");
   await button(page, "Delete Ray's Plumbing").click();
   await expect(ray).toHaveCount(0);
   await field(page, "Search").fill("");
@@ -172,10 +181,12 @@ test("lenders: add, change, delete and undo", async ({ page, student }) => {
   await page.getByRole("dialog").getByLabel("Loan type (optional)").fill("Hard money");
   await button(page, "Save lender").click();
   await expect(contact(page, "First Money")).toContainText("Hard money");
+  await more(page, "First Money");
   await button(page, "Edit First Money").click();
   await page.getByRole("dialog").getByLabel("Company (optional)").fill("First Money LLC");
   await button(page, "Save lender").click();
   await expect(contact(page, "First Money")).toContainText("First Money LLC");
+  await more(page, "First Money");
   await button(page, "Delete First Money").click();
   await expect(contact(page, "First Money")).toHaveCount(0);
   await button(page, "Undo").click();

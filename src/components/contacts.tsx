@@ -74,13 +74,11 @@ function Reach({ contact }: { contact: Contact }) {
     <div className="contact-reach">
       {contact.phone && (
         <>
-          <a className="button only-touch" href={`tel:${number}`} aria-label={`Call ${contact.name}`}>
-            <Phone aria-hidden size={18} />
-            Call
+          <a className="icon-button only-touch" href={`tel:${number}`} aria-label={`Call ${contact.name}`}>
+            <Phone aria-hidden size={20} />
           </a>
-          <a className="button only-touch" href={`sms:${number}`} aria-label={`Text ${contact.name}`}>
-            <MessageSquare aria-hidden size={18} />
-            Text
+          <a className="icon-button only-touch" href={`sms:${number}`} aria-label={`Text ${contact.name}`}>
+            <MessageSquare aria-hidden size={20} />
           </a>
           <a className="only-mouse" href={`tel:${number}`}>
             {contact.phone}
@@ -89,9 +87,8 @@ function Reach({ contact }: { contact: Contact }) {
       )}
       {contact.email && (
         <>
-          <a className="button only-touch" href={`mailto:${contact.email}`} aria-label={`Email ${contact.name}`}>
-            <Mail aria-hidden size={18} />
-            Email
+          <a className="icon-button only-touch" href={`mailto:${contact.email}`} aria-label={`Email ${contact.name}`}>
+            <Mail aria-hidden size={20} />
           </a>
           <a className="only-mouse" href={`mailto:${contact.email}`}>
             {contact.email}
@@ -141,7 +138,7 @@ function ContactRow({ contact, year, busy, onEdit, onRemove }: { contact: Contac
   const sub = isSub(contact) ? contact : null;
   const totals = sub && subTotals(sub, year);
   return (
-    <li className={sub ? "contact" : "contact is-lender"}>
+    <li className={["contact", !sub && "is-lender", open && "is-open"].filter(Boolean).join(" ")}>
       <div className="contact-name">
         <h2>{contact.name}</h2>
         {(contact.business || contact.trade) && <p>{[contact.business, contact.trade].filter(Boolean).join(", ")}</p>}
@@ -157,7 +154,7 @@ function ContactRow({ contact, year, busy, onEdit, onRemove }: { contact: Contac
         ) : sub && needsW9(sub) ? (
           <span className="status is-off">Paid, no W-9</span>
         ) : (
-          <span className="help">No W-9 yet</span>
+          <span className="help contact-no-w9">No W-9 yet</span>
         )}
       </div>
       {totals && (
@@ -173,16 +170,22 @@ function ContactRow({ contact, year, busy, onEdit, onRemove }: { contact: Contac
         </>
       )}
       <div className="contact-actions">
+        {!sub && (
+          <button type="button" className="button only-narrow" aria-expanded={open} aria-label={`More for ${contact.name}`} onClick={() => setOpen(!open)}>
+            More
+            <ChevronDown aria-hidden size={18} />
+          </button>
+        )}
         {sub && (
           <button type="button" className="button" aria-expanded={open} aria-label={`${plural(sub.bills.length, "bill")} of ${sub.name}`} onClick={() => setOpen(!open)}>
             {plural(sub.bills.length, "bill")}
             <ChevronDown aria-hidden size={18} />
           </button>
         )}
-        <button type="button" className="button" aria-label={`Edit ${contact.name}`} onClick={onEdit}>
+        <button type="button" className="button contact-change" aria-label={`Edit ${contact.name}`} onClick={onEdit}>
           Edit
         </button>
-        <button type="button" className="button" disabled={busy} aria-label={`Delete ${contact.name}`} onClick={onRemove}>
+        <button type="button" className="button contact-change" disabled={busy} aria-label={`Delete ${contact.name}`} onClick={onRemove}>
           Delete
         </button>
       </div>
@@ -265,8 +268,8 @@ export function Contacts({ first }: { first: ContactBook }) {
           </div>
           <div className="find">
             <TextField label="Search" hideLabel type="search" placeholder="Search by name, phone or email" value={search} onChange={(event) => setSearch(event.target.value)} />
-            <SelectField id="trade" label={words[kind].trade} hideLabel value={used.includes(trade) ? trade : ""} onChange={setTrade} options={[{ value: "", label: kind === "sub" ? "All trades" : "All loan types" }, ...used.map((name) => ({ value: name, label: name }))]} />
-            <SelectField id="year" label="Year" hideLabel value={year} onChange={setYear} options={yearsOf(book.subs, thisYear).map((each) => ({ value: each, label: `Year ${each}` }))} />
+            {used.length > 0 && <SelectField id="trade" label={words[kind].trade} hideLabel value={used.includes(trade) ? trade : ""} onChange={setTrade} options={[{ value: "", label: kind === "sub" ? "All trades" : "All loan types" }, ...used.map((name) => ({ value: name, label: name }))]} />}
+            {kind === "sub" && <SelectField id="year" label="Year" hideLabel value={year} onChange={setYear} options={yearsOf(book.subs, thisYear).map((each) => ({ value: each, label: `Year ${each}` }))} />}
           </div>
           {removed && (
             <div className="note save-note" role="status">
@@ -297,7 +300,7 @@ export function Contacts({ first }: { first: ContactBook }) {
             <section className="card contact-files" aria-label="Downloads">
               <div>
                 <h2>Download {year}</h2>
-                <p className="help">Every sub with what you paid them in {year}, their bills, and your lenders. Bills of deleted houses do not count.</p>
+                <p className="help">Subs with their bills and what you paid them in {year}, and your lenders. Bills of deleted houses do not count.</p>
               </div>
               <div className="button-row">
                 {(["xlsx", "csv"] as const).map((format) => (
