@@ -35,10 +35,10 @@ test.describe("signing in", () => {
     await expect(page.locator("form")).not.toHaveAttribute("inert");
     await field(page, "New password").fill("short");
     await page.getByRole("button", { name: "Save password" }).click();
-    await expect(page.getByText("Use at least 10 characters.")).toBeVisible();
+    await expect(page.getByText("Use at least 12 characters.")).toBeVisible();
     await field(page, "New password").fill(password);
     await page.getByRole("button", { name: "Save password" }).click();
-    await expect(page.getByRole("alert").filter({ hasText: /different/ })).toBeVisible();
+    await expect(page.getByRole("alert").filter({ hasText: /not the temporary one/ })).toBeVisible();
     await field(page, "New password").fill("green-ladder-81");
     await page.getByRole("button", { name: "Save password" }).click();
     await expect(heading(page)).toHaveText("Houses");
