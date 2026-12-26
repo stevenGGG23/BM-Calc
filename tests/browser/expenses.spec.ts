@@ -30,6 +30,11 @@ const moreDetails = async (page: Page) => (isTable(page) ? button(page, "Details
 /** What is still owed, exactly as the page says it. */
 const owed = (page: Page, vendor: string) => (isTable(page) ? bill(page, vendor).locator(".col-owe") : bill(page, vendor).locator(".status"));
 const openDetails = (page: Page, vendor: string) => button(page, `Details of ${vendor}`).click();
+/** The other actions of a card on a phone. */
+const openMore = async (page: Page, words: string) => {
+  const menu = bill(page, words).locator("details.menu");
+  if ((await menu.getAttribute("open")) === null) await menu.locator("summary").click();
+};
 const lastRow = (page: Page) => page.locator("fieldset.pay-row").last();
 /** Clicking the paperclip asks for a file on a computer. On a phone it first offers the camera. */
 async function attach(page: Page, name: RegExp, files: Parameters<ReturnType<Page["locator"]>["setInputFiles"]>[0]) {
@@ -108,7 +113,7 @@ test("the four bills, typed in by hand, add up", async ({ page, student }) => {
   await expect(owed(page, "Home Depot")).toHaveText("Paid");
   await add("Tile Shop", "437.90");
   if (isTable(page)) await openDetails(page, "Tile Shop");
-  else await bill(page, "Tile Shop").getByText("More").click();
+  else await openMore(page, "Tile Shop");
   await button(page, "Return or refund").click();
   await expect(lastRow(page).getByLabel("Amount")).toHaveValue("437.90");
   await button(page, isTable(page) ? "Save changes" : "Save return").click();
@@ -120,7 +125,10 @@ test("the four bills, typed in by hand, add up", async ({ page, student }) => {
   });
   if (isTable(page)) await openDetails(page, "Ace Roofing");
   for (const [amount, draw, left] of [["3,000", "1", "5,500.00"], ["1,250", "2", "4,250.00"], ["3,250", "2", "1,000.00"]]) {
-    if (!isTable(page)) await bill(page, "Ace Roofing").getByRole("button", { name: "Record payment" }).click();
+    if (!isTable(page)) {
+      await openMore(page, "Ace Roofing");
+      await bill(page, "Ace Roofing").getByRole("button", { name: "Record payment" }).click();
+    }
     else if (left === "5,500.00") await page.getByLabel("Part of it").check();
     else await button(page, "Add a payment").click();
     const first = isTable(page) && left === "5,500.00";
@@ -196,7 +204,7 @@ test("receipts: photos get small, PDFs stay as they are, and deleting removes th
   await button(page, "Undo").click();
   await expect(row.getByRole("button", { name: /2 receipts/ })).toBeVisible();
   if (isTable(page)) await openDetails(page, "Lowe's");
-  else await row.getByText("More").click();
+  else await openMore(page, "Lowe's");
   await button(page, "Delete").click();
   await expect(page.getByText("No bills yet.")).toBeVisible();
   expect(await files(student.company.id, house)).toHaveLength(2);
@@ -289,7 +297,7 @@ test("finding, copying, merging, and what was typed is never lost", async ({ pag
   await expect(bill(page, "Half typed")).toContainText("Home Depot");
 
   if (isTable(page)) await bill(page, "Half typed").getByRole("button", { name: /^Details of/ }).click();
-  else await bill(page, "Half typed").getByText("More").click();
+  else await openMore(page, "Half typed");
   await button(page, "Duplicate").click();
   await expect(typed(page, "Description")).toHaveValue("Half typed");
   await button(page, isTable(page) ? "Clear" : "Close").click();

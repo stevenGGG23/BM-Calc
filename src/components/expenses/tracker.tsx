@@ -1,7 +1,7 @@
 "use client";
 
-import { Archive, House as HouseIcon, Paperclip, Plus, ReceiptText, SlidersHorizontal, Undo2 } from "lucide-react";
-import { useState, useSyncExternalStore } from "react";
+import { Archive, Ellipsis, House as HouseIcon, Paperclip, Plus, ReceiptText, SlidersHorizontal, Undo2 } from "lucide-react";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { money, moneyCents } from "@/lib/cents";
 import { dayWords } from "@/lib/expense-report";
 import {
@@ -40,7 +40,7 @@ function Summary({ filter, shown, totals, left, onBudget }: { filter: Filter; sh
         </p>
       )}
       <dl>
-        <div>
+        <div className="only-wide">
           <dt>Budget</dt>
           <dd>
             <button type="button" onClick={onBudget} aria-label={budget === null ? undefined : `Budget ${moneyCents(budget)}, change it`}>
@@ -52,7 +52,7 @@ function Summary({ filter, shown, totals, left, onBudget }: { filter: Filter; sh
           <dt>Total bills</dt>
           <dd>{moneyCents(totals.totalBills)}</dd>
         </div>
-        <div>
+        <div className="only-wide">
           <dt>{picksPayments(filter) ? "Paid, shown" : "Paid so far"}</dt>
           <dd>{moneyCents(totals.paid)}</dd>
         </div>
@@ -62,7 +62,12 @@ function Summary({ filter, shown, totals, left, onBudget }: { filter: Filter; sh
         </div>
         <div>
           <dt>Left in budget</dt>
-          <dd className={left !== null && left < 0 ? "is-loss" : undefined}>{left === null ? "\u2013" : moneyCents(left)}</dd>
+          <dd className={left !== null && left < 0 ? "is-loss" : undefined}>
+            <span className="only-wide">{left === null ? "\u2013" : moneyCents(left)}</span>
+            <button type="button" className="only-narrow" onClick={onBudget} aria-label={left === null ? undefined : `Left in budget ${moneyCents(left)}, change the budget`}>
+              {left === null ? "Set budget" : moneyCents(left)}
+            </button>
+          </dd>
         </div>
       </dl>
       {budget !== null && (
@@ -85,10 +90,23 @@ function BillCard({ bill, onOpen, onReceipts }: { bill: Bill; onOpen: (start: Fo
   const count = bill.receipts.length;
   return (
     <li className="bill" id={`bill-${bill.id}`}>
+      {count > 0 ? (
+        <ReceiptButton receipt={bill.receipts[0]} more={count - 1} label={`${plural(count, "receipt")} for ${title}`} onClick={onReceipts} />
+      ) : (
+        <button type="button" className="receipt-button is-missing" onClick={onReceipts} aria-label={`No receipt for ${title}. Add one`}>
+          <Paperclip aria-hidden size={18} />
+        </button>
+      )}
       <div className="bill-main">
-        <h2>{title}</h2>
+        <h2>
+          {/* The whole card opens the bill. */}
+          <button type="button" onClick={() => onOpen({ mode: "edit", bill })}>
+            <span className="visually-hidden">Edit </span>
+            <span className="bill-title">{title}</span>
+          </button>
+        </h2>
         {title !== bill.description && bill.description && <p className="help bill-words">{bill.description}</p>}
-        <p className="help">
+        <p className="help bill-day">
           {dayWords(bill.date)} {draws.map((number) => <DrawTag key={number} number={number} />)}
         </p>
       </div>
@@ -98,41 +116,29 @@ function BillCard({ bill, onOpen, onReceipts }: { bill: Bill; onOpen: (start: Fo
           {stillOwe > 0 ? `Still owe ${moneyCents(stillOwe).slice(1)}` : refundDue > 0 ? `Refund due ${moneyCents(refundDue).slice(1)}` : overpaid > 0 ? `Paid ${moneyCents(overpaid).slice(1)} too much` : paymentStatus(bill)}
         </span>
       </div>
-      <div className="bill-actions">
-        {count > 0 ? (
-          <ReceiptButton receipt={bill.receipts[0]} more={count - 1} label={`${plural(count, "receipt")} for ${title}`} onClick={onReceipts} />
-        ) : (
-          <button type="button" className="receipt-button is-missing" onClick={onReceipts} aria-label={`No receipt for ${title}. Add one`}>
-            <Paperclip aria-hidden size={18} />
-          </button>
-        )}
-        {stillOwe > 0 && (
-          <button type="button" className="button" onClick={() => onOpen({ mode: "pay", bill })}>
-            Record payment
-          </button>
-        )}
-        <button type="button" className="button" aria-label={`Edit ${title}`} onClick={() => onOpen({ mode: "edit", bill })}>
-          Edit
-        </button>
-        <details className="menu">
-          <summary className="button" aria-label={`More for ${title}`}>
-            More
-          </summary>
-          <div className="menu-items">
-            <button type="button" className="button" onClick={() => onOpen({ mode: "copy", bill })}>
-              Duplicate
+      <details className="menu">
+        <summary aria-label={`More for ${title}`}>
+          <Ellipsis aria-hidden size={20} />
+        </summary>
+        <div className="menu-items">
+          {stillOwe > 0 && (
+            <button type="button" className="button" onClick={() => onOpen({ mode: "pay", bill })}>
+              Record payment
             </button>
-            {net > 0 && (
-              <button type="button" className="button" onClick={() => onOpen({ mode: "return", bill })}>
-                Return or refund
-              </button>
-            )}
-            <button type="button" className="button" disabled={busy} onClick={() => void remove({ kind: "bill", id: bill.id, words: `${title} deleted.` })}>
-              Delete
+          )}
+          <button type="button" className="button" onClick={() => onOpen({ mode: "copy", bill })}>
+            Duplicate
+          </button>
+          {net > 0 && (
+            <button type="button" className="button" onClick={() => onOpen({ mode: "return", bill })}>
+              Return or refund
             </button>
-          </div>
-        </details>
-      </div>
+          )}
+          <button type="button" className="button" disabled={busy} onClick={() => void remove({ kind: "bill", id: bill.id, words: `${title} deleted.` })}>
+            Delete
+          </button>
+        </div>
+      </details>
       <UploadNotes bill={bill.id} />
     </li>
   );
@@ -174,7 +180,7 @@ function UnsentBills({ onOpen }: { onOpen: (start: FormStart) => void }) {
 
 // ---------------------------------------------------------------- finding things
 
-function Filters({ filter, onChange }: { filter: Filter; onChange: (change: Partial<Filter>) => void }) {
+function Filters({ filter, onChange, children }: { filter: Filter; onChange: (change: Partial<Filter>) => void; children?: ReactNode }) {
   const { book } = useBook();
   const ready = useReady();
   const { draws, noDraw } = drawTotals(book);
@@ -187,6 +193,7 @@ function Filters({ filter, onChange }: { filter: Filter; onChange: (change: Part
   );
   return (
     <div className="fields filters" inert={!ready}>
+      {children}
       <SelectField
         id="filter-draw"
         label="Draw"
@@ -296,6 +303,8 @@ export function ExpenseTracker({ person, first, stages, rehab }: { person: strin
     }
   };
 
+  const menu = <DownloadMenu onDownload={download} blocked={book.bills.length === 0 ? "Add a bill first, then download the report." : undefined} />;
+  const sorting = <SelectField<Sort> id="sort" label="Sort" hideLabel={view !== "cards"} value={sort} onChange={setSort} options={Object.entries(sorts).map(([value, label]) => ({ value: value as Sort, label }))} />;
   const viewed = book.bills.find(({ id }) => id === viewing?.bill);
   return (
     <BookContext value={state}>
@@ -308,8 +317,9 @@ export function ExpenseTracker({ person, first, stages, rehab }: { person: strin
       </div>
       {!state.houseDeleted && <HouseProgress house={book.house} first={stages} />}
       <div className="shell">
+        <h1 className="visually-hidden only-narrow">Expenses</h1>
         <Band icon={ReceiptText} title="Expenses" lead="Every bill, payment and receipt of this house">
-          <DownloadMenu onDownload={download} blocked={book.bills.length === 0 ? "Add a bill first, then download the report." : undefined} />
+          {view !== "cards" && menu}
         </Band>
         <Summary filter={filter} shown={shown} totals={totals} left={left} onBudget={() => setBudgetOpen(true)} />
         {state.houseDeleted && <DeletedHouse house={book.house} onDone={() => void state.refresh()} />}
@@ -320,8 +330,14 @@ export function ExpenseTracker({ person, first, stages, rehab }: { person: strin
             <>
               <div className="category-tabs" role="group" aria-label="Show">
                 {Object.entries(tabs).map(([id, label]) => (
-                  <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id as Tab)}>
-                    {label}
+                  <button key={id} type="button" aria-label={label} aria-pressed={tab === id} onClick={() => setTab(id as Tab)}>
+                    {id === "vendors" ? (
+                      <span>
+                        Stores<span className="only-wide"> and subs</span>
+                      </span>
+                    ) : (
+                      label
+                    )}
                   </button>
                 ))}
               </div>
@@ -337,10 +353,10 @@ export function ExpenseTracker({ person, first, stages, rehab }: { person: strin
                     <>
                       <div className="find">
                         <TextField label="Search" hideLabel type="search" placeholder="Search bills" value={filter.search} onChange={(event) => setFilter({ ...filter, search: event.target.value })} />
-                        <SelectField<Sort> id="sort" label="Sort" hideLabel value={sort} onChange={setSort} options={Object.entries(sorts).map(([value, label]) => ({ value: value as Sort, label }))} />
+                        {view !== "cards" && sorting}
                         <button type="button" className="button" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}>
                           <SlidersHorizontal aria-hidden size={18} />
-                          Filters
+                          <span className="find-word">Filters</span>
                         </button>
                         {isFiltered(filter) && (
                           <button
@@ -355,7 +371,7 @@ export function ExpenseTracker({ person, first, stages, rehab }: { person: strin
                           </button>
                         )}
                       </div>
-                      {filtersOpen && <Filters key={filterRound} filter={filter} onChange={(change) => setFilter((now) => ({ ...now, ...change }))} />}
+                      {filtersOpen && <Filters key={filterRound} filter={filter} onChange={(change) => setFilter((now) => ({ ...now, ...change }))}>{view === "cards" && sorting}</Filters>}
                       {filter.to && filter.from > filter.to && <p className="field-error">The first date is after the last one.</p>}
                     </>
                   )}
@@ -392,7 +408,10 @@ export function ExpenseTracker({ person, first, stages, rehab }: { person: strin
                   {book.bills.length > 0 && (
                     <section className="card" aria-label="Download options">
                       <h2>Downloads</h2>
-                      <p className="help">PDF, Excel and CSV are at the top of the page. They have the bills shown here, so a filter such as a tax year or a draw counts there too.</p>
+                      {view === "cards" && <div className="card-download">{menu}</div>}
+                      <p className="help">
+                        <span className="only-wide">PDF, Excel and CSV are at the top of the page. </span>Every file has the bills shown here, so a filter such as a tax year or a draw counts there too.
+                      </p>
                       <label className="check">
                         <input type="checkbox" checked={withReceipts} onChange={(event) => setWithReceipts(event.target.checked)} />
                         <span>Add the receipts at the end of the PDF</span>

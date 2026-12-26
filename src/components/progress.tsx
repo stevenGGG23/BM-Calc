@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUp, ChevronDown, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, NotebookPen, Plus, Trash2 } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ComponentProps } from "react";
 import { dayText } from "@/lib/format";
 import { newId } from "@/lib/house";
@@ -24,7 +24,7 @@ export const Meter = ({ stages }: { stages: StageLine[] }) => (
 );
 
 /** Text that is saved when someone leaves the box, and not with every letter. */
-function Box({ label, value, onSave, ...input }: { label: string; value: string; onSave: (typed: string) => void } & Pick<ComponentProps<"input">, "maxLength" | "inputMode" | "placeholder" | "className">) {
+function Box({ label, value, onSave, ...input }: { label: string; value: string; onSave: (typed: string) => void } & Pick<ComponentProps<"input">, "maxLength" | "inputMode" | "placeholder" | "className" | "autoFocus">) {
   const [typed, setTyped] = useState<string | null>(null);
   const leave = () => {
     if (typed !== null && typed.trim() !== value) onSave(typed.trim());
@@ -49,6 +49,8 @@ export function HouseProgress({ house, first, saved = true }: { house: string; f
   const [stages, setStages] = useState(first);
   const [open, setOpen] = useState(false);
   const [changing, setChanging] = useState(false);
+  /** Stages whose empty note is open to type in. */
+  const [noting, setNoting] = useState<string[]>([]);
   const [problem, setProblem] = useState("");
   const [news, setNews] = useState("");
   const panel = useId();
@@ -156,13 +158,16 @@ export function HouseProgress({ house, first, saved = true }: { house: string; f
                       <input type="checkbox" checked={stage.date !== ""} onChange={(event) => save(stage, { date: event.target.checked ? dayText(new Date()) : "" })} />
                       <span>{stage.name}</span>
                     </label>
-                    <span className="stage-share">Worth {stage.worth}</span>
-                    {stage.date ? (
+                    {stage.date && (
                       <input className="stage-date" type="date" aria-label={`Date ${stage.name} was done`} value={stage.date} onChange={(event) => event.target.value && save(stage, { date: event.target.value })} />
-                    ) : (
-                      <span className="stage-date is-empty">Not done</span>
                     )}
-                    <Box label={`Note on ${stage.name}`} className="stage-note" placeholder="Add a note" maxLength={500} value={stage.note} onSave={(note) => save(stage, { note })} />
+                    {stage.note || noting.includes(stage.id) ? (
+                      <Box label={`Note on ${stage.name}`} className="stage-note" placeholder="Note" autoFocus={!stage.note} maxLength={500} value={stage.note} onSave={(note) => save(stage, { note })} />
+                    ) : (
+                      <button type="button" className="icon-button stage-add-note" aria-label={`Add a note on ${stage.name}`} onClick={() => setNoting([...noting, stage.id])}>
+                        <NotebookPen aria-hidden size={18} />
+                      </button>
+                    )}
                   </li>
                 ),
               )}

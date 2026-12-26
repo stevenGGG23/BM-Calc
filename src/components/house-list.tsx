@@ -121,7 +121,7 @@ export function HouseList({ company, houses }: { company: string; houses: HouseR
   return (
     <div className="shell">
       <Band icon={HouseIcon} title="Houses" lead={`Everyone at ${company} sees and works on the same list`}>
-        <Link href="/contacts" prefetch={false} className="button">
+        <Link href="/contacts" prefetch={false} className="button only-tiny">
           Subs and lenders
         </Link>
         <button type="button" className="button button-main" onClick={() => setAdding(true)}>
