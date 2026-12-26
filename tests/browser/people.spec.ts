@@ -288,8 +288,10 @@ test.describe("who may do what", () => {
     await signInAs(phone, student);
     const idle = await phone.newPage();
     await open(idle);
+    const firstCheck = page.waitForResponse("**/api/session*");
     await open(page);
     await tryExample(page);
+    await firstCheck;
     await must(admin.db.rpc("admin_disable_person", { person: student.id, disable: true }));
     // Doing anything ends it at once. A page left alone notices by itself.
     await field(page, "Purchase price").fill("1");
@@ -360,7 +362,7 @@ test.describe("an admin", () => {
     await their.getByRole("button", { name: "Save password" }).click();
     await expect(heading(their)).toHaveText("Flip calculator");
 
-    // Kicking them out shows on their screen the next time they do anything.
+    // Kicking them out shows on their screen by itself.
     await page.reload();
     await field(page, "Search companies and people").fill("swagdy test");
     await expect(page.getByText(/Last sign-in today/).first()).toBeVisible();
@@ -369,8 +371,8 @@ test.describe("an admin", () => {
     await page.getByRole("button", { name: "Sign out now" }).click();
     await expect(page.getByText("Signed out everywhere.")).toBeVisible();
     await expectAccessible(page);
-    await field(their, "Purchase price").fill("5");
-    await expect(their.getByText("You were signed out.")).toBeVisible();
+    // They do not have to touch anything.
+    await expect(their.getByText("You were signed out.")).toBeVisible({ timeout: 30_000 });
 
     await page.getByRole("button", { name: "Reset password" }).click();
     await page.getByRole("button", { name: "Reset password" }).click();
