@@ -20,7 +20,7 @@ const calls: [string, object][] = [
   ["admin_check_email", { new_email: "a@example.com" }], ["admin_add_person", { person: randomUUID(), company: randomUUID(), person_name: "x", person_role: "admin" }],
   ...["admin_rename_company", "admin_disable_company", "admin_delete_company", "admin_restore_company"].map((name): [string, object] => [
     name, { company: randomUUID(), ...(name.includes("rename") && { new_name: "x" }), ...(name.includes("disable") && { disable: true }), ...(name.includes("delete") && { typed_name: "x" }) }]),
-  ...["admin_reset_password", "admin_sign_out", "admin_reset_authenticator", "admin_remove_person"].map((name): [string, object] => [name, { person: randomUUID() }]),
+  ...["admin_reset_password", "admin_sign_out", "admin_remove_person"].map((name): [string, object] => [name, { person: randomUUID() }]),
   ["admin_rename_person", { person: randomUUID(), new_name: "x" }], ["admin_change_email", { person: randomUUID(), new_email: "a@example.com" }],
   ["admin_step_failed", { person: randomUUID(), step: "email" }], ["admin_disable_person", { person: randomUUID(), disable: true }], ["admin_set_role", { person: randomUUID(), new_role: "admin" }],
 ];
@@ -35,11 +35,20 @@ describe("a student", () => {
 });
 
 describe("an admin", () => {
-  it("can do nothing before giving the code from their app", async () => {
-    const early = await signIn(admin.email);
-    expect((await early.rpc("admin_overview")).error?.code).toBe("42501");
-    expect(await must(early.from("companies").select("id"))).toEqual([]);
-    expect(await must(early.rpc("my_session"))).toMatchObject({ hasAuthenticator: true, gaveCode: false });
+  it("needs only an email and a password", async () => {
+    const db = await signIn(admin.email);
+    expect(await must(db.rpc("admin_overview"))).toMatchObject({ plan: expect.any(String) });
+    expect(await must(db.from("companies").select("id"))).toHaveLength(1);
+    // No rule or function asks about an authenticator app any more, so none can lock someone out.
+    expect(sql("select proname from pg_proc where pronamespace in ('public'::regnamespace, 'private'::regnamespace) and prosrc ~ 'aal|mfa'")).toBe("");
+    expect(sql("select count(*) from pg_policies where concat(qual, with_check) ~ 'aal|mfa'")).toBe("0");
+  });
+
+  it("can do nothing before choosing their own password", async () => {
+    const early = await addPerson((await addCompany()).id, "admin", { must_choose_password: true });
+    expect((await early.db.rpc("admin_overview")).error?.code).toBe("42501");
+    expect(await must(early.db.from("companies").select("id"))).toEqual([]);
+    expect(await must(early.db.rpc("my_session"))).toMatchObject({ role: "admin", mustChoosePassword: true });
   });
 
   it("sees people and storage, and no deals", async () => {

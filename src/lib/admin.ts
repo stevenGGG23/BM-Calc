@@ -10,7 +10,6 @@ export interface AdminPerson {
   disabledAt: string | null;
   mustChoosePassword: boolean;
   lastSignIn: string | null;
-  hasAuthenticator: boolean;
 }
 
 export interface AdminCompany {

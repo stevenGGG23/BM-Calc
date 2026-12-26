@@ -112,9 +112,6 @@ isOneToOne: false
 "admin_rename_person":
 { Args: { "new_name": string,"person": string }; Returns: undefined
                            },
-"admin_reset_authenticator":
-{ Args: { "person": string }; Returns: undefined
-                           },
 "admin_reset_password":
 { Args: { "person": string }; Returns: undefined
                            },
