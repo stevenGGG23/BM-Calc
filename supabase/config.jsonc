@@ -1,0 +1,35 @@
+// Settings for the Supabase that runs on this computer for building and testing. The live project gets the
+// same tables from supabase/migrations. Its own settings are clicked in by hand, and SETUP.md lists them all.
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "BM-Calc",
+  "api": {
+    "port": 54321,
+    "schemas": ["public"],
+    "extra_search_path": ["public"],
+    "max_rows": 1000
+  },
+  "db": {
+    "port": 54322,
+    "shadow_port": 54320,
+    "major_version": 17,
+    "seed": { "enabled": false }
+  },
+  "auth": {
+    "site_url": "http://localhost:3000",
+    "jwt_expiry": 3600,
+    // Only admins create accounts.
+    "enable_signup": false,
+    "minimum_password_length": 10,
+    // Every sign-in comes from the site's own server, which has its own limit on wrong tries.
+    "rate_limit": { "sign_in_sign_ups": 3000, "token_refresh": 3000, "token_verifications": 3000 },
+    "email": { "enabled": true, "enable_confirmations": false },
+    "mfa": { "totp": { "enroll_enabled": true, "verify_enabled": true } }
+  },
+  "storage": { "file_size_limit": "10MiB" },
+  // Not used by this site.
+  "realtime": { "enabled": false },
+  "studio": { "enabled": false },
+  "edge_runtime": { "enabled": false },
+  "analytics": { "enabled": false }
+}

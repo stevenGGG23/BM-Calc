@@ -9,10 +9,13 @@
     "lint": "eslint --max-warnings 0 && node scripts/check-emoji.mjs",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
+    "test:database": "vitest run --config vitest.database.config.mts",
     "test:browser": "playwright test",
     "images": "node scripts/make-images.mjs"
   },
   "dependencies": {
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.121.0",
     "exceljs": "^4.4.0",
     "jspdf": "^4.2.1",
     "lucide-react": "^1.96.0",
@@ -28,6 +31,7 @@
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
+    "supabase": "^3.8.0",
     "typescript": "^5",
     "vitest": "^5.1.2"
   },
