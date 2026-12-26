@@ -23,6 +23,14 @@ On the flip calculator, a colored bar shows where the sale price goes. Point at 
 
 **Download** gives a PDF, Excel or CSV file. The PDF puts the results of all three in one report, with six suggested offers and a map of where the money goes.
 
+## Expenses
+
+Every house also has an **Expenses** tab (`/houses/[id]/expenses`): its bills, payments, returns, draws, categories and receipts, against a budget. Money is kept in whole cents. `src/lib/expenses.ts` has all of its math, and `src/lib/expense-report.ts` turns it into the rows of the PDF, Excel and CSV files, so they match the screen.
+
+Receipts go from the browser straight to private storage. Photos are made smaller first, to about 300 KB. `/api/receipts/[id]` checks who is asking and then gives a link that works for one minute.
+
+A test that opens a real iPhone photo needs one: `HEIC_SAMPLE=photo.heic npm run test:browser`. Without it that test is skipped.
+
 ## Who can see what
 
 Every page needs a login except the sign-in page, and only admins can make logins. An account is a company with one or more people, who share its houses. No company can see another's.

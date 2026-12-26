@@ -5,7 +5,7 @@ import ExcelJS from "exceljs";
 import { unzipSync } from "fflate";
 import { PDFDocument } from "pdf-lib";
 import sharp from "sharp";
-import { addCompany, addPerson, must, newHouse, site, type Db } from "../database/people";
+import { addCompany, addPerson, must, newHouse, site, sql, type Db } from "../database/people";
 import { expect, field, open as openDeal, signInAs, test, tryExample } from "./helpers";
 import { expectAccessible, expectGoodLayout } from "./look";
 
@@ -284,6 +284,28 @@ test("one company cannot open another's expenses or receipts", async ({ page, st
   await must(site().from("people").update({ disabled_at: new Date().toISOString() }).eq("id", student.id).select("id"));
   expect((await page.request.get(`/api/receipts/${id}`)).status()).toBe(401);
   expect((await page.request.get(`/api/expenses/${house}`)).status()).toBe(401);
+});
+
+test("a house deleted 30 days ago takes its bills and every receipt file with it", async ({ page, request, student }, { project }) => {
+  test.skip(project.name !== "laptop", "The same in every browser.");
+  const [old, recent] = [await newHouse(student.db, "1 Gone St"), await newHouse(student.db, "2 Back St")];
+  for (const { id } of [old, recent]) {
+    await save(student.db, id, 1_000);
+    await openExpenses(page, id);
+    await button(page, /^No receipt for/).click();
+    await page.getByRole("dialog").getByLabel("Choose files").setInputFiles({ name: "a.pdf", mimeType: "application/pdf", buffer: await smallPdf() });
+    await expect(button(page, "1 receipt for Home Depot")).toBeVisible();
+  }
+  // Only the owner of the database can move these dates. For everyone else the 30 days start on the day of deleting.
+  for (const [{ id }, days] of [[old, 31], [recent, 29]] as const)
+    sql(`set session_replication_role = replica; update public.houses set deleted_at = now() - interval '${days} days' where id = '${id}';
+      update storage.objects set created_at = now() - interval '40 days' where name like '%/${id}/%';`);
+  expect((await request.get("/api/cleanup", { headers: { Authorization: `Bearer ${process.env.CRON_SECRET}` } })).status()).toBe(200);
+  expect(await files(student.company.id, old.id)).toHaveLength(0);
+  expect(await must(site().from("bills").select("id").eq("house_id", old.id))).toEqual([]);
+  // One that can still be restored keeps everything.
+  expect(await files(student.company.id, recent.id)).toHaveLength(1);
+  expect(await must(site().from("bills").select("id").eq("house_id", recent.id))).toHaveLength(1);
 });
 
 test("every download matches the screen", async ({ page, student }, { project }) => {
