@@ -114,7 +114,7 @@ ul.bills {
 li.bill {
   display: grid;
   position: relative;
-  grid-template-columns: 44px minmax(0, 1fr) auto 44px;
+  grid-template-columns: 44px minmax(72px, 1fr) minmax(0, auto) 44px;
   align-items: center;
   gap: 2px 8px;
   padding: 12px 4px 12px 12px;
@@ -171,6 +171,7 @@ li.bill h2 {
 }
 
 .bill-money strong {
+  overflow-wrap: anywhere;
   grid-column: 3;
   grid-row: 1;
   text-align: right;
@@ -193,7 +194,10 @@ li.bill .bill-day {
   margin-right: 8px;
 }
 
+/* Above the card's own button, so Try again can be pressed. */
 li.bill > .bill-upload {
+  position: relative;
+  z-index: 1;
   grid-column: 1 / -1;
 }
 
