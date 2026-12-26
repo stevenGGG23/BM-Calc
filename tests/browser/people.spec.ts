@@ -44,6 +44,13 @@ test.describe("signing in", () => {
     await expect(heading(page)).toHaveText("Houses");
   });
 
+  test("a link to a house still opens that house after signing in", async ({ page, student }) => {
+    const { id } = await newHouse(student.db, "7 Shared Link Ln");
+    await page.goto(`/?house=${id}`);
+    await fillSignIn(page, student.email, password);
+    await expect(field(page, "Property address")).toHaveValue("7 Shared Link Ln");
+  });
+
   test("a wrong password and an unknown email get the same answer", async ({ page, student }) => {
     await page.goto("/sign-in");
     await page.getByText("Forgot password?").click();
