@@ -2,6 +2,7 @@
 
 import { ChevronLeft, ChevronRight, Download, ExternalLink, FileText, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import type { Bill, Receipt } from "@/lib/expenses";
 import { receiptAddress } from "@/lib/receipt-files";
 import { Dialog } from "../form";
@@ -10,10 +11,11 @@ import { PickFiles } from "./bill-form";
 
 const isPhoto = ({ type }: Receipt) => type === "image/jpeg" || type === "image/png";
 
-/** The small picture that shows next to the paperclip while the mouse is over it. */
-export function Preview({ receipt }: { receipt: Receipt }) {
-  return (
-    <span className="receipt-preview" aria-hidden>
+/** The bigger picture that shows next to the small one while the mouse is over it. It lies over the page, so no table can cut it off. */
+export function Preview({ receipt, near }: { receipt: Receipt; near: DOMRect }) {
+  const style = { left: near.right + 8, top: Math.max(8, Math.min(near.top - 120, window.innerHeight - 348)) };
+  return createPortal(
+    <span className="receipt-preview" style={style} aria-hidden>
       {isPhoto(receipt) ? (
         // eslint-disable-next-line @next/next/no-img-element -- a private file behind a link that lasts a minute
         <img src={receiptAddress(receipt.id)} alt="" />
@@ -22,7 +24,47 @@ export function Preview({ receipt }: { receipt: Receipt }) {
       ) : (
         <FileText size={40} />
       )}
+    </span>,
+    document.body,
+  );
+}
+
+/** A small picture of a receipt. A file that has none, such as a PDF, gets a sign of its kind. */
+export function Thumb({ receipt }: { receipt: Receipt }) {
+  const [broken, setBroken] = useState(false);
+  return (
+    <span className="thumb">
+      {isPhoto(receipt) && !broken ? (
+        // eslint-disable-next-line @next/next/no-img-element -- a private file behind a link that lasts a minute
+        <img src={receiptAddress(receipt.id)} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} />
+      ) : (
+        <FileText size={20} />
+      )}
     </span>
+  );
+}
+
+/** Small picture, bigger under the mouse, full size with a click. */
+export function ReceiptButton({ receipt, label, more = 0, onClick }: { receipt: Receipt; label: string; more?: number; onClick: () => void }) {
+  const [near, setNear] = useState<DOMRect | null>(null);
+  return (
+    <>
+      <button
+        type="button"
+        className="receipt-button"
+        aria-label={label}
+        onClick={() => {
+          setNear(null);
+          onClick();
+        }}
+        onPointerEnter={(event) => event.pointerType === "mouse" && setNear(event.currentTarget.getBoundingClientRect())}
+        onPointerLeave={() => setNear(null)}
+      >
+        <Thumb receipt={receipt} />
+        {more > 0 && <span className="thumb-more">+{more}</span>}
+      </button>
+      {near && <Preview receipt={receipt} near={near} />}
+    </>
   );
 }
 
@@ -53,9 +95,9 @@ function Shown({ receipt }: { receipt: Receipt }) {
 }
 
 /** All receipts of one bill, one at a time and full size. */
-export function ReceiptViewer({ bill, title, onClose }: { bill: Bill; title: string; onClose: () => void }) {
+export function ReceiptViewer({ bill, title, first = 0, onClose }: { bill: Bill; title: string; first?: number; onClose: () => void }) {
   const { remove, addFiles, busy } = useBook();
-  const [at, setAt] = useState(0);
+  const [at, setAt] = useState(first);
   const { receipts } = bill;
   const i = Math.min(at, receipts.length - 1);
   const receipt = receipts[i];

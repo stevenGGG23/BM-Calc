@@ -1,4 +1,5 @@
-import { centsText, toCents } from "./cents";
+import { centsText, moneyCents, toCents } from "./cents";
+import { dayWords } from "./expense-report";
 import { billMath, splitDeposit, type Bill, type Book, type JobStatus, type Method, type Payment, type Refund } from "./expenses";
 import { parseDay } from "./format";
 import { newId } from "./house";
@@ -16,7 +17,7 @@ export interface PaymentRow {
 }
 
 /** How a new bill was paid. Bills that are saved already have rows instead. */
-export type PayPlan = "full" | "percent" | "later" | "rows";
+export type PayPlan = "full" | "part" | "percent" | "later" | "rows";
 
 export interface BillDraft {
   id: string;
@@ -30,6 +31,8 @@ export interface BillDraft {
   note: string;
   plan: PayPlan;
   percent: string;
+  /** For the plan "part": what is paid now. Empty is nothing. */
+  paidNow: string;
   /** The one payment a new bill makes. */
   first: PaymentRow;
   payments: PaymentRow[];
@@ -61,7 +64,7 @@ export function newRow(book: Pick<Book, "bills">, today: string): PaymentRow {
 export function newDraft(book: Pick<Book, "bills">, today: string): BillDraft {
   return {
     id: newId(), revision: 0, date: today, vendorName: "", description: "", total: "", category: "", status: "Not started", note: "",
-    plan: "full", percent: "80", first: newRow(book, today), payments: [], refunds: [],
+    plan: "full", percent: "80", paidNow: "", first: newRow(book, today), payments: [], refunds: [],
   };
 }
 
@@ -96,6 +99,13 @@ function readRow(row: PaymentRow, what: string): Payment {
 
 export const takesDetail = (method: Method) => method === "Check" || method === "Card" || method === "Other";
 
+/** What a bill that is being typed pays right away. Null when it is not an amount. */
+export function paidNow({ plan, percent, paidNow: typed }: Pick<BillDraft, "plan" | "percent" | "paidNow">, cents: number): number | null {
+  if (plan === "full") return cents;
+  if (plan === "percent") return splitDeposit(cents, Number(percent)).now;
+  return plan === "part" && typed.trim() ? toCents(typed) : 0;
+}
+
 /** Turns what was typed into a bill, or says in plain words what is missing. */
 export function readDraft(draft: BillDraft): { bill: BillToSave } | { problem: string } {
   try {
@@ -105,8 +115,10 @@ export function readDraft(draft: BillDraft): { bill: BillToSave } | { problem: s
     if (!parseDay(draft.date)) throw new Wrong("Pick the date of the bill.");
     const payments: Payment[] = draft.payments.map((row) => readRow(row, "payment"));
     if (draft.plan === "percent" && !/^\d{1,2}$/.test(draft.percent.trim())) throw new Wrong("The percent to pay now is a whole number from 1 to 99.");
-    const now = draft.plan === "full" ? cents : draft.plan === "percent" ? splitDeposit(cents, Number(draft.percent)).now : 0;
-    if (now > 0) payments.push(readRow({ ...draft.first, date: draft.date, amount: centsText(now) }, "payment"));
+    const now = paidNow(draft, cents);
+    if (now === null) throw new Wrong("Type what is paid now, like 1,250 or 437.90.");
+    // A new bill is paid on its own date. One that was saved before is paid on the day that was picked.
+    if (now > 0) payments.push(readRow({ ...draft.first, date: draft.revision > 0 ? draft.first.date : draft.date, amount: centsText(now) }, "payment"));
     const refunds = draft.refunds.map((row): Refund => ({ ...readRow(row, "return"), received: row.received }));
     if (refunds.reduce((sum, refund) => sum + refund.cents, 0) > cents) throw new Wrong("The returns add up to more than the bill.");
     return {
@@ -125,4 +137,40 @@ export function readDraft(draft: BillDraft): { bill: BillToSave } | { problem: s
 export function typedTooMuch(draft: BillDraft): number {
   const read = readDraft(draft);
   return "bill" in read ? billMath(read.bill).overpaid : 0;
+}
+
+// ---------------------------------------------------------------- one cell of the table
+
+export type Column = "date" | "vendorName" | "description" | "category" | "total" | "paid" | "method" | "status" | "draw" | "note";
+
+/** True when a cell only shows a list of payments. Those are changed one by one, in the details of the bill. */
+export function needsDetails({ payments, refunds }: Pick<Bill, "payments" | "refunds">, column: Column): boolean {
+  if (column === "paid") return payments.length > 1 || refunds.length > 0;
+  return (column === "method" || column === "draw") && (payments.length !== 1 || refunds.length > 0);
+}
+
+/** What a cell holds when someone starts to type in it. */
+export function cellText(draft: BillDraft, column: Column): string {
+  if (column === "paid") return draft.payments[0]?.amount ?? "0";
+  if (column === "method" || column === "draw") return draft.payments[0]?.[column] ?? "";
+  return draft[column];
+}
+
+/** Puts one cell on a saved bill. A bill without a payment gets its first one from the Paid cell. */
+export function withCell(draft: BillDraft, column: Column, typed: string, fresh: PaymentRow): BillDraft | { problem: string } {
+  if (column !== "paid" && column !== "method" && column !== "draw") return { ...draft, [column]: typed };
+  const [payment] = draft.payments;
+  if (draft.payments.length > 1 || draft.refunds.length > 0) return { problem: "This bill has more than one payment. Change them in its details." };
+  if (column !== "paid") return payment ? { ...draft, payments: [{ ...payment, ...(column === "method" ? { method: typed as Method, detail: "" } : { draw: typed }) }] } : draft;
+  const nothing = typed.trim() === "" || toCents(typed) === 0;
+  if (nothing) return payment ? { problem: "To take a payment off, open the details of this bill." } : draft;
+  return { ...draft, payments: [{ ...(payment ?? fresh), amount: typed }] };
+}
+
+/** How a cell looks when nobody is typing in it. */
+export function cellWords(column: Column, typed: string, categories: Book["categories"]): string {
+  if (column === "date") return dayWords(typed);
+  if (column === "category") return categories.find(({ id }) => id === typed)?.name ?? "";
+  if (column === "total" || column === "paid") return moneyCents(toCents(typed) ?? 0);
+  return column === "draw" && typed ? `Draw ${typed}` : typed;
 }

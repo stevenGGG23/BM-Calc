@@ -20,6 +20,8 @@ interface Common {
   isDefault?: boolean;
   /** Takes the full width of the card. */
   wide?: boolean;
+  /** Only screen readers get the label, where the box says by itself what it is. */
+  hideLabel?: boolean;
 }
 
 function FieldFrame({
@@ -29,12 +31,13 @@ function FieldFrame({
   help,
   isDefault,
   wide,
+  hideLabel,
   error,
   children,
 }: Common & { error?: string; children: ReactNode }) {
   return (
     <div className={wide ? "field span-all" : "field"}>
-      <div className="field-top">
+      <div className={hideLabel ? "field-top visually-hidden" : "field-top"}>
         <label htmlFor={id}>{label}</label>
         {term && <InfoTip term={term} />}
         {isDefault && (

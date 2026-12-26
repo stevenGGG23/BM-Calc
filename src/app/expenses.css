@@ -94,46 +94,24 @@
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 
+  .summary dd {
+    font-size: 1.125rem;
+  }
+
   .summary dl > div,
   .summary dl > div:nth-child(-n + 2) {
     grid-column: auto;
   }
 }
 
-/* ---------------------------------------------------------------- finding bills */
-
-.add-bill {
-  justify-self: stretch;
-}
-
-@media (min-width: 640px) {
-  .add-bill {
-    justify-self: start;
-  }
-
-  .expenses .fields {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .expenses .fields .span-all {
-    grid-column: 1 / -1;
-  }
-}
-
-@media (min-width: 1000px) {
-  .expenses .filters {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
 /* ---------------------------------------------------------------- one bill: a card on a phone, a row on a computer */
 
-.bills {
+ul.bills {
   display: grid;
   gap: 10px;
 }
 
-.bill {
+li.bill {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 10px 12px;
@@ -153,16 +131,16 @@
   min-width: 0;
 }
 
-.bill h2 {
+li.bill h2 {
   font-size: 1.0625rem;
 }
 
-.bill h2,
-.bill p {
+li.bill h2,
+li.bill p {
   overflow-wrap: anywhere;
 }
 
-.bill .help {
+li.bill .help {
   font-size: 0.875rem;
 }
 
@@ -180,6 +158,11 @@
   font-variant-numeric: tabular-nums;
 }
 
+.expenses .status {
+  padding-inline: 6px;
+  border-radius: 4px;
+}
+
 .status.is-owed {
   background: var(--okay-tint);
 }
@@ -191,8 +174,8 @@
   gap: 8px;
 }
 
-.bill-actions .button {
-  padding-inline: 14px;
+.expenses .bill-actions .button {
+  padding-inline: 8px;
 }
 
 .bill-actions .is-missing {
@@ -224,39 +207,11 @@
   padding-top: 8px;
 }
 
-@media (min-width: 1000px) {
-  .bill {
-    grid-template-columns: minmax(0, 1fr) 180px auto;
-    align-items: start;
-  }
-
-  .bill-actions {
-    grid-column: auto;
-    justify-content: flex-end;
-    width: 436px;
-  }
-
-  .menu-items {
-    justify-content: flex-end;
-  }
-
-  .menu[open] {
-    text-align: right;
-  }
-}
-
 /* ---------------------------------------------------------------- receipts */
 
-.clip {
-  position: relative;
-  display: inline-flex;
-}
-
 .receipt-preview {
-  position: absolute;
-  bottom: calc(100% + 8px);
-  left: 0;
-  z-index: 6;
+  position: fixed;
+  z-index: 40;
   display: grid;
   place-items: center;
   width: 260px;
@@ -334,9 +289,725 @@
   }
 }
 
+/* ---------------------------------------------------------------- white boxes with small corners, not pills */
+
+.expenses,
+.bill-screen {
+  --field-height: 44px;
+  --radius: 6px;
+}
+
+.expenses .field-box,
+.bill-screen .field-box {
+  background: #fff;
+  border: 1px solid var(--field-border);
+  border-radius: 6px;
+}
+
+.expenses .field-box input,
+.expenses .field-box select,
+.bill-screen .field-box input,
+.bill-screen .field-box select {
+  min-height: 42px;
+  padding-inline: 12px;
+}
+
+.expenses .field-unit,
+.bill-screen .field-unit {
+  padding-inline: 12px 0;
+}
+
+.expenses .button,
+.expenses .fmt-select,
+.bill-screen .button {
+  min-height: 44px;
+  padding-block: 6px;
+  border-radius: 6px;
+}
+
+.expenses .button,
+.bill-screen .button {
+  padding-inline: 14px;
+}
+
+.expenses .category-tabs button {
+  justify-content: center;
+  text-align: center;
+  min-height: 44px;
+  border-radius: 6px;
+}
+
+/* One slim black bar. */
+.expenses .band {
+  flex-wrap: nowrap;
+  gap: 10px;
+  padding-block: 8px;
+}
+
+.expenses .band::before,
+.expenses .band-text p {
+  display: none;
+}
+
+.expenses .band-icon {
+  width: 32px;
+  height: 32px;
+  background: none;
+}
+
+.expenses .band-icon svg {
+  width: 24px;
+}
+
+.expenses .band h1 {
+  font-size: 1.25rem;
+}
+
+.expenses .band-text {
+  flex: 1 1 0;
+}
+
+.expenses .band-actions {
+  width: auto;
+}
+
+/* A message about a download goes under the bar's buttons, and only while there is one. */
+.expenses .band-message {
+  max-width: 220px;
+}
+
+@media (max-width: 767px) {
+  .expenses .band-icon {
+    display: none;
+  }
+
+  .expenses .band:has(.band-message:not(:empty)) {
+    flex-wrap: wrap;
+  }
+
+  .expenses .band-message {
+    max-width: none;
+  }
+}
+
+/* ---------------------------------------------------------------- finding bills */
+
+.expenses .page-body {
+  gap: 12px;
+  padding-top: 12px;
+}
+
+.bill-words,
+li.bill h2 {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+}
+
+li.bill h2 {
+  -webkit-line-clamp: 2;
+}
+
+.expenses .category-tabs {
+  padding: 0;
+  background: none;
+}
+
+.find {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.find .field:first-child {
+  grid-column: 1 / -1;
+}
+
+.find .field {
+  position: relative;
+  grid-row: auto;
+  grid-template-rows: auto;
+}
+
+@media (min-width: 640px) {
+  .expenses .fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 768px) {
+  .find {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .find .field:first-child {
+    flex: 1 1 220px;
+    max-width: 420px;
+  }
+
+  .find .field:nth-child(2) {
+    flex: 0 0 180px;
+  }
+
+  .expenses .filters {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  /* A checkbox stands next to the boxes, not next to their labels. */
+  .expenses .filters .check {
+    grid-row: span 3;
+    align-self: start;
+    min-height: 44px;
+    margin-top: 34px;
+  }
+}
+
+@media (min-width: 1240px) {
+  .expenses .page-body {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .expenses .page-body > * {
+    grid-column: 1 / -1;
+  }
+
+  .expenses .page-body > .category-tabs {
+    grid-column: 1;
+  }
+
+  .expenses .page-body > .find {
+    grid-column: 2;
+    justify-content: flex-end;
+  }
+}
+
+/* ---------------------------------------------------------------- the table of a computer, the cards of a phone */
+
+@media (max-width: 767px) {
+  .only-wide {
+    display: none;
+  }
+}
+
+@media (min-width: 768px) {
+  .only-narrow {
+    display: none;
+  }
+}
+
+/* The page never moves sideways. When there is no room, only this box does. */
+.sheet {
+  /* Words only for screen readers stay inside too, or they would make the page wider. */
+  position: relative;
+  --cell-line: 1px solid var(--line);
+  container-type: inline-size;
+  max-height: max(320px, calc(100dvh - 130px));
+  margin-inline: calc(-1 * var(--gutter));
+  overflow: auto;
+  overscroll-behavior-x: contain;
+  border-block: var(--cell-line);
+}
+
+.sheet table {
+  width: 100%;
+  border-spacing: 0;
+  border-collapse: separate;
+  table-layout: fixed;
+  font-size: 0.9375rem;
+}
+
+.sheet .w-open {
+  width: 45px;
+}
+
+.sheet .w-receipt {
+  width: 68px;
+}
+
+.sheet .w-date {
+  width: 124px;
+}
+
+.sheet .w-vendorName {
+  width: 152px;
+}
+
+.sheet .w-description {
+  width: 122px;
+}
+
+.sheet .w-category {
+  width: 112px;
+}
+
+.sheet .w-money {
+  width: calc(var(--digits) * 0.6em + 20px);
+}
+
+.sheet .w-method {
+  width: 74px;
+}
+
+.sheet .w-status {
+  width: 106px;
+}
+
+.sheet .w-draw {
+  width: 142px;
+}
+
+.sheet .w-note {
+  width: 96px;
+}
+
+.sheet th,
+.sheet td {
+  height: 44px;
+  padding: 0;
+  background: #fff;
+  border-right: var(--cell-line);
+  border-bottom: var(--cell-line);
+  font-weight: 400;
+  text-align: left;
+}
+
+.sheet thead th {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  height: 36px;
+  padding-inline: 8px;
+  background: var(--soft);
+  color: var(--gray);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.sheet .is-money {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The store stays in view while the rest moves under it. */
+.sheet .col-vendorName {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  font-weight: 600;
+}
+
+.sheet thead .col-vendorName {
+  z-index: 4;
+}
+
+.sheet .cell,
+.sheet .row-arrow,
+.sheet .receipt-button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 8px;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+}
+
+.sheet button.cell {
+  cursor: cell;
+}
+
+.sheet .row-arrow,
+.sheet .receipt-button {
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+}
+
+.sheet .is-money .cell {
+  justify-content: flex-end;
+}
+
+.sheet .cell-words {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sheet button.cell:hover:not(:disabled),
+.sheet .row-arrow:hover,
+.sheet .receipt-button:hover {
+  background: var(--soft);
+}
+
+.sheet button.cell:focus-visible,
+.sheet .row-arrow:focus-visible,
+.sheet .receipt-button:focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: -2px;
+}
+
+.sheet .cell.is-saving {
+  color: var(--gray);
+}
+
+.sheet .cell.is-failed {
+  box-shadow: inset 0 0 0 2px var(--loss);
+}
+
+.sheet .cell:disabled {
+  cursor: default;
+}
+
+.sheet td > input:not([type="file"]),
+.sheet th > input,
+.sheet td > select {
+  display: block;
+  width: 100%;
+  height: 44px;
+  padding: 0 7px;
+  background: #fff;
+  border: 0;
+  border-radius: 0;
+  color: inherit;
+  font: inherit;
+  /* Under 16px, iPhones and iPads zoom the whole page when a field is tapped. */
+  font-size: 1rem;
+}
+
+.sheet td > select {
+  appearance: none;
+  -webkit-appearance: none;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.sheet td > input[type="date"] {
+  padding-inline: 5px 0;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.sheet td > input[type="date"]::-webkit-calendar-picker-indicator {
+  margin-left: 0;
+}
+
+.sheet .is-money > input {
+  text-align: right;
+}
+
+.sheet td > input:focus,
+.sheet th > input:focus,
+.sheet td > select:focus {
+  outline: 2px solid var(--navy);
+  outline-offset: -2px;
+}
+
+.sheet td > input[aria-invalid],
+.sheet th > input[aria-invalid] {
+  outline-color: var(--loss);
+}
+
+/* The empty row has a gold line on its left, so it is clear where to type. */
+.sheet .entry td:first-child {
+  box-shadow: inset 3px 0 0 var(--orange);
+}
+
+.sheet .is-over td,
+.sheet .is-over th {
+  background: var(--okay-tint);
+}
+
+.sheet .wide > td {
+  height: auto;
+  background: #fbfaf8;
+}
+
+.sheet .entry-notes .field {
+  max-width: 260px;
+}
+
+/* As wide as what can be seen of the table, and always in that part. */
+.sheet .wide-inside {
+  position: sticky;
+  left: 0;
+  display: grid;
+  gap: 10px;
+  width: 100cqw;
+  padding: 10px var(--gutter);
+}
+
+.sheet .wide .help {
+  align-self: center;
+}
+
+.sheet tfoot td {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  height: 52px;
+  padding: 4px 8px;
+  background: var(--soft);
+  border-top: 1px solid var(--field-border);
+  border-bottom: 0;
+}
+
+.sheet tfoot strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.foot-words {
+  position: sticky;
+  left: 8px;
+}
+
+.foot-label {
+  display: block;
+  color: var(--gray);
+  font-size: 0.875rem;
+}
+
+.sheet .is-loss {
+  color: var(--loss);
+}
+
+/* ---------------------------------------------------------------- under the arrow */
+
+.details-form,
+.details-form section {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.details-form h2 {
+  font-size: 1rem;
+}
+
+.details-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 24px;
+}
+
+.expenses .details-form .fields {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+
+@media (max-width: 999px) {
+  .details-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ---------------------------------------------------------------- small pictures of receipts, and draws */
+
+.receipt-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 48px;
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.receipt-button.is-missing {
+  color: var(--gray);
+}
+
+.only-narrow .receipt-button {
+  border: 1px solid var(--line);
+}
+
+.only-narrow .receipt-button.is-missing {
+  border-style: dashed;
+  border-color: var(--field-border);
+}
+
+.thumb {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  overflow: hidden;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.thumbs .thumb {
+  width: 72px;
+  height: 72px;
+}
+
+.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.thumb-more {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.draw-tag {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.cell-words .draw-tag + .draw-tag {
+  margin-left: 4px;
+}
+
+.is-draw-1 {
+  background: #fbe8c8;
+}
+
+.is-draw-2 {
+  background: #dcebf7;
+}
+
+.is-draw-3 {
+  background: #dff0e0;
+}
+
+.is-draw-4 {
+  background: #ece3f5;
+}
+
+.is-draw-5 {
+  background: #f9dfe0;
+}
+
+.is-draw-6 {
+  background: #dcefee;
+}
+
+/* ---------------------------------------------------------------- adding a bill on a phone */
+
+.add-bar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 10;
+  padding: 10px max(var(--gutter), var(--safe-right)) calc(10px + var(--safe-bottom)) max(var(--gutter), var(--safe-left));
+  background: #fff;
+  border-top: 1px solid var(--line);
+}
+
+.add-bar .button {
+  width: 100%;
+}
+
+@media (max-width: 767px) {
+  /* Room for the bar under the last thing on the page. */
+  body:has(.add-bar) {
+    padding-bottom: calc(66px + var(--safe-bottom));
+  }
+
+  .expenses:has(.add-bar) .toast {
+    bottom: calc(78px + var(--safe-bottom));
+  }
+}
+
+.bill-screen {
+  position: fixed;
+  top: var(--free-top, 0);
+  left: 0;
+  width: 100%;
+  max-width: none;
+  height: var(--free-height, 100dvh);
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #fff;
+  border: 0;
+  color: var(--ink);
+}
+
+.bill-screen form {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100%;
+}
+
+.bill-screen-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 4px 4px max(var(--gutter), var(--safe-left));
+  border-bottom: 1px solid var(--line);
+}
+
+.bill-screen-top h2 {
+  min-width: 0;
+  font-size: 1.125rem;
+  overflow-wrap: anywhere;
+}
+
+.bill-screen-body {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 12px max(var(--gutter), var(--safe-right)) 20px max(var(--gutter), var(--safe-left));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.bill-screen .field {
+  grid-row: auto;
+  grid-template-rows: auto;
+}
+
+.bill-screen-save {
+  display: grid;
+  gap: 8px;
+  padding: 10px max(var(--gutter), var(--safe-right)) calc(10px + var(--safe-bottom)) max(var(--gutter), var(--safe-left));
+  background: #fff;
+  border-top: 1px solid var(--line);
+}
+
+.more-details > summary {
+  min-height: 48px;
+  padding-block: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.more-details > * + .field {
+  margin-top: 12px;
+}
+
 /* ---------------------------------------------------------------- the form */
 
-.expenses fieldset {
+.expenses fieldset,
+.bill-screen fieldset {
   display: grid;
   gap: 10px;
   min-width: 0;
@@ -346,7 +1017,8 @@
   border-radius: var(--radius);
 }
 
-.expenses legend {
+.expenses legend,
+.bill-screen legend {
   padding-inline: 6px;
   font-weight: 700;
 }
@@ -355,6 +1027,15 @@
   display: flex;
   flex-wrap: wrap;
   column-gap: 24px;
+}
+
+.pay-row > .button {
+  justify-self: start;
+}
+
+/* One under the other on a phone, so the circles line up. */
+.bill-screen .plan-choices {
+  display: grid;
 }
 
 .did-you-mean {
@@ -367,7 +1048,7 @@
 
 .picked {
   display: grid;
-  gap: 8px;
+  gap: 4px;
 }
 
 .picked li {
@@ -446,12 +1127,14 @@
 
 /* ---------------------------------------------------------------- checkboxes with room for a thumb around them */
 
-.expenses .check {
+.expenses .check,
+.bill-screen .check {
   gap: 4px;
   margin-left: -10px;
 }
 
-.expenses .check input {
+.expenses .check input,
+.bill-screen .check input {
   display: grid;
   place-items: center;
   width: 44px;
@@ -462,7 +1145,8 @@
   cursor: pointer;
 }
 
-.expenses .check input::before {
+.expenses .check input::before,
+.bill-screen .check input::before {
   content: "";
   width: 24px;
   height: 24px;
@@ -471,29 +1155,34 @@
   background: #fff center / 16px no-repeat;
 }
 
-.expenses .check input[type="radio"]::before {
+.expenses .check input[type="radio"]::before,
+.bill-screen .check input[type="radio"]::before {
   border-radius: 50%;
 }
 
-.expenses .check input:checked::before {
+.expenses .check input:checked::before,
+.bill-screen .check input:checked::before {
   background-color: var(--navy);
   border-color: var(--navy);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.5l3.5 3.5L13 4.5'/%3E%3C/svg%3E");
 }
 
-.expenses .check input[type="radio"]:checked::before {
+.expenses .check input[type="radio"]:checked::before,
+.bill-screen .check input[type="radio"]:checked::before {
   background: #fff;
   border: 8px solid var(--navy);
 }
 
-.expenses .check input:focus-visible {
+.expenses .check input:focus-visible,
+.bill-screen .check input:focus-visible {
   outline: 3px solid var(--navy);
   outline-offset: -4px;
   border-radius: 10px;
 }
 
 @media (forced-colors: active) {
-  .expenses .check input {
+  .expenses .check input,
+  .bill-screen .check input {
     appearance: auto;
   }
 }

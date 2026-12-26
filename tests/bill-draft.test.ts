@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { copyOf, draftOf, newDraft, readDraft, typedTooMuch, type BillDraft } from "@/lib/bill-draft";
+import { copyOf, draftOf, needsDetails, newDraft, readDraft, typedTooMuch, withCell, type BillDraft, type Column } from "@/lib/bill-draft";
+import { moneyCents } from "@/lib/cents";
 import { billMath } from "@/lib/expenses";
 import { attempts, kindOf } from "@/lib/receipt-files";
 import { billA, billB, billC, billD, book } from "./expense-fixtures";
@@ -78,5 +79,38 @@ describe("files", () => {
     expect(phone.width).toBeGreaterThan(1500);
     const [long] = attempts(1200, 9000);
     expect(long.width).toBeGreaterThan(650);
+  });
+});
+
+describe("a cell of the table", () => {
+  const fresh = newDraft(book, today).first;
+  const change = (bill: typeof billA, column: Column, typed: string) => withCell(draftOf(book, bill, today), column, typed, fresh);
+  const one = { ...billA, payments: billA.payments.slice(0, 1), refunds: [] };
+  const none = { ...one, payments: [] };
+
+  it("changes one payment, and never a list of them", () => {
+    expect(change(one, "paid", "12.50")).toMatchObject({ payments: [{ id: one.payments[0].id, amount: "12.50" }] });
+    expect(change(billD, "paid", "12.50")).toHaveProperty("problem");
+    expect(needsDetails(billD, "paid")).toBe(true);
+    expect(needsDetails(one, "paid")).toBe(false);
+  });
+
+  it("starts the first payment, and does not take one off", () => {
+    expect(change(none, "paid", "40")).toMatchObject({ payments: [{ amount: "40", date: today }] });
+    expect(change(none, "paid", "0")).toMatchObject({ payments: [] });
+    expect(change(one, "paid", "")).toHaveProperty("problem");
+  });
+
+  it("pays a part of a new bill, and nothing when it is left empty", () => {
+    const paid = (paidNow: string) => {
+      const read = readDraft({ ...newDraft(book, today), vendorName: "Ace", total: "100", plan: "part", paidNow });
+      return "bill" in read ? read.bill.payments.map(({ cents }) => cents) : read.problem;
+    };
+    expect([paid("30"), paid(""), paid("0")]).toEqual([[3_000], [], []]);
+    expect(paid("abc")).toContain("what is paid now");
+  });
+
+  it("shows cents on every amount", () => {
+    expect([0, 5, 123_400, -2_050].map(moneyCents)).toEqual(["$0.00", "$0.05", "$1,234.00", "-$20.50"]);
   });
 });

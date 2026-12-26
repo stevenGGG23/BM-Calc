@@ -7,12 +7,12 @@ import { ask } from "@/lib/storage";
 import { useReady } from "./frame";
 
 /** A labelled text box in the same style as the calculators' fields. */
-export function TextField({ label, help, id, ...input }: { label: string; help?: ReactNode } & ComponentProps<"input">) {
+export function TextField({ label, hideLabel, help, id, ...input }: { label: string; hideLabel?: boolean; help?: ReactNode } & ComponentProps<"input">) {
   const own = useId();
   const name = id ?? own;
   return (
     <div className="field">
-      <div className="field-top">
+      <div className={hideLabel ? "field-top visually-hidden" : "field-top"}>
         <label htmlFor={name}>{label}</label>
       </div>
       <div className="field-box">

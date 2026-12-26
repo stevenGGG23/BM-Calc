@@ -26,7 +26,7 @@ Everyone signs in with an email and a password. Nothing else is needed.
 
 ## Track what a house costs
 
-Open a house and press **Expenses**. Press **Add a bill** for each receipt or sub, and add a photo or PDF of the receipt. The top of the page always shows the budget, the bills, what is paid and what you still owe.
+Open a house and press **Expenses**. On a computer, type each bill in the empty row at the top of the table and press **Enter**. Click any cell to change it, and drop a photo or PDF of the receipt on the row. The arrow in front of a bill opens its payments, returns and receipts. On a phone, press **Add bill**. The top of the page always shows the budget, the bills, what is paid and what you still owe.
 
 - A deleted bill or receipt can be brought back for a few seconds, with **Undo**. After that it is gone for good.
 - A deleted house can be restored for 30 days, from the **Undo** right after deleting, from **Recently deleted** on the **Houses** page, or by opening it and pressing **Restore it**. A deleted house can be looked at but not changed. After 30 days its bills and receipts are gone for good.

@@ -319,6 +319,10 @@
   min-height: 28px;
 }
 
+.field-top.visually-hidden {
+  min-height: 0;
+}
+
 .field label {
   font-size: 0.9375rem;
   font-weight: 600;
