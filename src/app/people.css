@@ -257,6 +257,19 @@
   overflow-wrap: anywhere;
 }
 
+.panel-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.panel-top h2 {
+  min-width: 0;
+  outline: none;
+  overflow-wrap: anywhere;
+}
+
 .send-this {
   margin: 0;
   padding: 14px 16px;

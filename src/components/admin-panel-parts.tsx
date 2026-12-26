@@ -5,7 +5,7 @@ import { temporaryPassword, type AdminCompany, type AdminPerson } from "@/lib/ad
 import { DAYS_TO_RESTORE } from "@/lib/house";
 import { SHORTEST_PASSWORD } from "@/lib/person";
 import type { AdminAction } from "@/lib/server/admin-actions";
-import { Dialog, Form, TextField, useRefresh, useSend } from "./form";
+import { Form, Panel, TextField, useRefresh, useSend } from "./form";
 
 /** Runs one admin action and shows the page as it is afterwards. */
 export function useAdmin() {
@@ -48,11 +48,11 @@ function TemporaryPassword({ password }: { password: string }) {
 export function AddCompany({ onClose }: { onClose: () => void }) {
   const { act, busy, problem } = useAdmin();
   return (
-    <Dialog title="Add a company" onClose={onClose}>
+    <Panel title="Add a company" onClose={onClose}>
       <Form busy={busy} problem={problem} button="Add company" onSubmit={async (values) => (await act("add-company", values)) && onClose()}>
         <TextField label="Company name" name="name" maxLength={120} required help="Next, add the people in it." />
       </Form>
-    </Dialog>
+    </Panel>
   );
 }
 
@@ -62,13 +62,13 @@ export function AddPerson({ company, onClose }: { company: AdminCompany; onClose
   const [added, setAdded] = useState<Record<string, string> | null>(null);
   if (added) {
     return (
-      <Dialog title={`${added.name} was added`} onClose={onClose}>
+      <Panel title={`${added.name} was added`} onClose={onClose}>
         <SendThis name={added.name} email={added.email.trim().toLowerCase()} password={added.password} onClose={onClose} />
-      </Dialog>
+      </Panel>
     );
   }
   return (
-    <Dialog title={`Add a person to ${company.name}`} onClose={onClose}>
+    <Panel title={`Add a person to ${company.name}`} onClose={onClose}>
       <Form busy={busy} problem={problem} button="Add person" onSubmit={async (values) => (await act("add-person", { company: company.id, ...values })) && setAdded(values)}>
         <TextField label="Name" name="name" maxLength={120} required />
         <TextField label="Email" name="email" type="email" autoCapitalize="none" maxLength={254} required />
@@ -80,7 +80,7 @@ export function AddPerson({ company, onClose }: { company: AdminCompany; onClose
           </span>
         </label>
       </Form>
-    </Dialog>
+    </Panel>
   );
 }
 
@@ -121,23 +121,23 @@ export function ManagePerson({ person, isMe, onClose }: { person: AdminPerson; i
 
   if (reset === "asking") {
     return (
-      <Dialog title={`Reset the password of ${name}`} onClose={onClose}>
+      <Panel title={`Reset the password of ${name}`} onClose={onClose}>
         <Form busy={busy} problem={problem} button="Reset password" onSubmit={async (values) => (await act("reset-password", { person: id, ...values })) && setReset(values.password)}>
           <p>This signs them out everywhere. They choose their own password the next time they sign in.</p>
           <TemporaryPassword password={password} />
         </Form>
-      </Dialog>
+      </Panel>
     );
   }
   if (reset !== "no") {
     return (
-      <Dialog title="The password was reset" onClose={onClose}>
+      <Panel title="The password was reset" onClose={onClose}>
         <SendThis name={name} email={email} password={reset} onClose={onClose} />
-      </Dialog>
+      </Panel>
     );
   }
   return (
-    <Dialog title={name} onClose={onClose}>
+    <Panel title={name} onClose={onClose}>
       <Form busy={busy} problem={problem} button="Save name and email" onSubmit={(values) => void run("edit-person", values, "Saved.")}>
         <TextField label="Name" name="name" defaultValue={name} maxLength={120} required />
         <TextField label="Email" name="email" type="email" defaultValue={email} autoCapitalize="none" maxLength={254} required help="This is what they sign in with." />
@@ -171,7 +171,7 @@ export function ManagePerson({ person, isMe, onClose }: { person: AdminPerson; i
           />
         </ul>
       )}
-    </Dialog>
+    </Panel>
   );
 }
 
@@ -183,27 +183,27 @@ export function ManageCompany({ company, onClose }: { company: AdminCompany; onC
 
   if (deletedAt) {
     return (
-      <Dialog title={name} onClose={onClose}>
+      <Panel title={name} onClose={onClose}>
         <Form busy={busy} problem={problem} button="Restore company" onSubmit={() => void run("restore-company")}>
           <p>Everyone in it can sign in again, and all of its houses and files come back.</p>
         </Form>
-      </Dialog>
+      </Panel>
     );
   }
   if (removing) {
     return (
-      <Dialog title={`Delete ${name}?`} onClose={onClose}>
+      <Panel title={`Delete ${name}?`} onClose={onClose}>
         <Form busy={busy} problem={problem} button="Delete company" danger onSubmit={(values) => void run("delete-company", values)}>
           <p>
             Everyone in it is signed out right away. You can restore it for {DAYS_TO_RESTORE} days. After that its deals and files are deleted for good.
           </p>
           <TextField label={`Type "${name}" to confirm`} name="typedName" maxLength={120} required />
         </Form>
-      </Dialog>
+      </Panel>
     );
   }
   return (
-    <Dialog title={name} onClose={onClose}>
+    <Panel title={name} onClose={onClose}>
       <Form busy={busy} problem={problem} button="Save name" onSubmit={(values) => void run("rename-company", values)}>
         <TextField label="Company name" name="name" defaultValue={name} maxLength={120} required />
       </Form>
@@ -215,6 +215,6 @@ export function ManageCompany({ company, onClose }: { company: AdminCompany; onC
         )}
         <Action label="Delete" about={`You can restore it for ${DAYS_TO_RESTORE} days.`} busy={busy} onRun={() => setRemoving(true)} />
       </ul>
-    </Dialog>
+    </Panel>
   );
 }

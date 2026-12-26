@@ -130,6 +130,29 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
   );
 }
 
+/** Takes the place of a list while someone works on one thing in it. Nothing is covered, and Escape or the X goes back. */
+export function Panel({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const top = useRef<HTMLHeadingElement>(null);
+  const id = useId();
+  useEffect(() => {
+    top.current?.focus();
+    top.current?.scrollIntoView({ block: "center" });
+  }, []);
+  return (
+    <section className="card panel" aria-labelledby={id} onKeyDown={(event) => event.key === "Escape" && onClose()}>
+      <div className="panel-top">
+        <h2 id={id} ref={top} tabIndex={-1}>
+          {title}
+        </h2>
+        <button type="button" className="icon-button" aria-label="Close" onClick={onClose}>
+          <X aria-hidden size={22} />
+        </button>
+      </div>
+      {children}
+    </section>
+  );
+}
+
 /** Loads the page's own data again after something changed. */
 export function useRefresh() {
   const router = useRouter();
