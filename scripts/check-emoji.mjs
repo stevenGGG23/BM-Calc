@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
 const emoji = /(?![\u00a9\u00ae\u2122])[\p{Extended_Pictographic}\p{Regional_Indicator}\u{fe0f}\u{20e3}]/u;
-const notText = /\.(png|ico|jpe?g|webp|woff2?|pdf)$/;
+const notText = /\.(png|ico|jpe?g|webp|woff2?|pdf|zip|xlsx|docx)$/;
 
 const files = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--deduplicate"], { encoding: "utf8" });
 const found = [];

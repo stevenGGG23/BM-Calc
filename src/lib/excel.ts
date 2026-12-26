@@ -158,7 +158,7 @@ export async function buildExcel(deal: Deal, numbers: Numbers): Promise<Blob> {
   let row = 3;
   if (ready) row = writeTable(summary, dealTable(numbers), row);
   if (ready) row = writeTable(summary, returnsTable(deal, numbers), row);
-  if (result.arv > 0) row = writeTable(summary, maxOfferTable(numbers), row);
+  if (result.arv > 0) writeTable(summary, maxOfferTable(numbers), row);
 
   // ── Sheet 2: Costs ────────────────────────────────────────────────
   const costs = wb.addWorksheet("Costs");

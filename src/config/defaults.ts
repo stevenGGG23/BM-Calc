@@ -1,3 +1,4 @@
+import type { OutOfPocketInput } from "@/lib/calc";
 import type { Deal } from "@/lib/deal";
 
 /**
@@ -69,3 +70,19 @@ export const example = {
   warranty: 550,
   sellingEscrow: 450,
 } satisfies Partial<Deal>;
+
+/** What the Out of pocket page starts with. */
+export const outOfPocketRates = {
+  months: 7,
+  purchasePct: 0.9,
+  rehabPct: 1,
+  maxLoanPct: 0.65,
+  pointsPct: 0.02,
+  closingPct: 0.02,
+  annualRate: 0.13,
+  interestOn: "full",
+  rehabMonths: 4,
+  draws: 3,
+} satisfies Partial<OutOfPocketInput>;
+
+export const outOfPocketExample = { arv: 825_000, purchasePrice: 325_000, rehabCost: 145_000 } satisfies Partial<OutOfPocketInput>;

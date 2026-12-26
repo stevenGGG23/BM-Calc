@@ -26,8 +26,15 @@ export async function tryExample(page: Page) {
   await expect(field(page, "After repair value (ARV)")).toHaveValue(example.arv);
 }
 
-/** The longest things people really type. */
-export async function typeHugeDeal(page: Page) {
+/** The longest things people really type. The Out of pocket page has its own, shorter set of fields. */
+export async function typeHugeDeal(page: Page, path = "/") {
+  if (path === "/out-of-pocket") {
+    for (const [label, value] of [["After repair value (ARV)", "112,750,000"], ["Purchase price", "84,250,000"], ["Rehab cost", "12,100,000"], ["Property taxes, yearly", "1,215,000"], ["Fee for each draw", "1,250"]])
+      await field(page, label).fill(value);
+    await field(page, "Interest is charged on").selectOption({ label: "Only money drawn so far" });
+    await field(page, "Cash we have (optional)").fill("9,500,000");
+    return;
+  }
   await field(page, "Property address").fill("12345 North Old Hickory Boulevard Extension, Building 14, Unit 2207, Hendersonville, Tennessee 37075-1234, United States of America");
   await field(page, "After repair value (ARV)").fill("112,750,000");
   await field(page, "Purchase price").fill("84,250,000");

@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { field } from "./helpers";
+import { field, open } from "./helpers";
 
 test("out-of-pocket page loads and calculates", async ({ page }) => {
-  await page.goto("/out-of-pocket");
+  await open(page, "/out-of-pocket");
   await expect(page.locator("h1")).toContainText("Out-of-pocket");
 
   // Type a purchase price to trigger results
@@ -23,7 +23,7 @@ test("out-of-pocket page loads and calculates", async ({ page }) => {
 test("out-of-pocket page fits both phone and desktop widths", async ({ page }) => {
   // 390px: phone
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/out-of-pocket");
+  await open(page, "/out-of-pocket");
   await expect(page.locator("h1")).toBeVisible();
   await expect(page.locator(".results-bar")).toBeVisible();
 
@@ -36,7 +36,7 @@ test("out-of-pocket page fits both phone and desktop widths", async ({ page }) =
 });
 
 test("ARV cap note appears when cap applies", async ({ page }) => {
-  await page.goto("/out-of-pocket");
+  await open(page, "/out-of-pocket");
   await field(page, "Purchase price").fill("325000");
   await field(page, "After repair value (ARV)").fill("500000"); // cap applies
   await field(page, "Rehab cost").fill("145000");
@@ -45,7 +45,7 @@ test("ARV cap note appears when cap applies", async ({ page }) => {
 });
 
 test("save as a deal button is present when results are shown", async ({ page }) => {
-  await page.goto("/out-of-pocket");
+  await open(page, "/out-of-pocket");
   await field(page, "Purchase price").fill("325000");
   await field(page, "After repair value (ARV)").fill("825000");
   await field(page, "Rehab cost").fill("145000");

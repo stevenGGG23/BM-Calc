@@ -76,14 +76,6 @@ html[data-saved] .is-waiting {
   flex: 1 1 auto;
 }
 
-.band .split-btn {
-  flex: 1 1 auto;
-}
-
-.band .split-btn .button {
-  flex: 0 1 auto;
-}
-
 /* One row of three on a phone, so the fields start higher up. */
 @media (max-width: 639px) {
   .band .button {
@@ -1100,7 +1092,7 @@ details[open] > .table-bar .table-arrow {
   gap: 18px;
   min-height: calc(var(--bar-height) + var(--safe-bottom));
   padding: 6px max(var(--gutter), var(--safe-right)) calc(6px + var(--safe-bottom)) max(var(--gutter), var(--safe-left));
-  /* Flat navy: the orange figure is small here and needs the contrast. */
+  /* Flat black: the gold figure is small here and needs the contrast. */
   background: var(--navy);
   border-top: 2px solid var(--level, var(--navy));
   box-shadow: 0 -4px 16px rgb(16 16 18 / 18%);

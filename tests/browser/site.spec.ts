@@ -7,7 +7,8 @@ test("no console errors on any page", async ({ page }) => {
   page.on("console", (message) => message.type() === "error" && errors.push(message.text()));
   page.on("pageerror", (error) => errors.push(error.message));
   for (const path of pages) await open(page, path);
-  await tryExample(page).catch(() => page.getByRole("button", { name: "Start over" }).click());
+  await open(page);
+  await tryExample(page);
   await page.reload();
   await expect(answer(page)).toBeVisible();
   expect(errors).toEqual([]);
@@ -115,7 +116,7 @@ test.describe("with no signal", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Rehab estimator");
     await page.goto("/cash-to-close");
     await expect(answer(page)).toHaveText(example.cashToClose);
-    const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download PDF" }).click()]);
+    const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download as PDF" }).click()]);
     expect(download.suggestedFilename()).toBe("house-flip-report-100-example-street-nashville-tn.pdf");
     await page.goto("/never-seen-before");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Flip calculator");
