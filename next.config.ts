@@ -8,8 +8,7 @@ const storage = URL.canParse(process.env.SUPABASE_URL ?? "") ? ` ${new URL(proce
 const contentSecurityPolicy = [
   "default-src 'self'",
   // Next.js puts small inline scripts in each static page. Development also needs eval.
-  // Reading iPhone photos (HEIC) needs WebAssembly.
-  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${isDev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data: blob:${storage}`,
   `frame-src 'self'${storage}`,
