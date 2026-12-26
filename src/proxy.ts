@@ -35,7 +35,7 @@ export async function proxy(request: NextRequest) {
 
   if (pathname.startsWith("/api/")) return NextResponse.json({ problem: "Sign in to continue." }, { status: 401 });
   const signIn = new URL("/sign-in", request.url);
-  if (pathname !== "/") signIn.searchParams.set("next", pathname + search);
+  if (pathname + search !== "/") signIn.searchParams.set("next", pathname + search);
   return NextResponse.redirect(signIn);
 }
 

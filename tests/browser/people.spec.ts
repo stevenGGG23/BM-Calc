@@ -44,6 +44,13 @@ test.describe("signing in", () => {
     await expect(heading(page)).toHaveText("Houses");
   });
 
+  test("a link to a house still opens that house after signing in", async ({ page, student }) => {
+    const { id } = await newHouse(student.db, "7 Shared Link Ln");
+    await page.goto(`/?house=${id}`);
+    await fillSignIn(page, student.email, password);
+    await expect(field(page, "Property address")).toHaveValue("7 Shared Link Ln");
+  });
+
   test("a wrong password and an unknown email get the same answer", async ({ page, student }) => {
     await page.goto("/sign-in");
     await page.getByText("Forgot password?").click();
@@ -173,6 +180,18 @@ test.describe("houses", () => {
   });
 });
 
+test("a page that loaded just before a save arrived catches up by itself", async ({ page, student }) => {
+  const { id } = await newHouse(student.db, "3 Just In Time Ct");
+  await page.route(`**/?house=${id}`, async (route) => {
+    // The page is made first, and only then does the save reach the database.
+    const response = await route.fetch();
+    await must(student.db.rpc("save_house", { house: id, changes: { purchasePrice: 210_000 }, is_new: false }));
+    await route.fulfill({ response });
+  });
+  await open(page, `/?house=${id}`);
+  await expect(field(page, "Purchase price")).toHaveValue("210,000");
+});
+
 test.describe("losing signal", () => {
   test("what was typed comes back after the page is closed", async ({ page, context, student }) => {
     await open(page);
@@ -276,8 +295,10 @@ test.describe("who may do what", () => {
     await signInAs(phone, student);
     const idle = await phone.newPage();
     await open(idle);
+    const firstCheck = page.waitForResponse("**/api/session*");
     await open(page);
     await tryExample(page);
+    await firstCheck;
     await must(admin.db.rpc("admin_disable_person", { person: student.id, disable: true }));
     // Doing anything ends it at once. A page left alone notices by itself.
     await field(page, "Purchase price").fill("1");
@@ -348,7 +369,7 @@ test.describe("an admin", () => {
     await their.getByRole("button", { name: "Save password" }).click();
     await expect(heading(their)).toHaveText("Flip calculator");
 
-    // Kicking them out shows on their screen the next time they do anything.
+    // Kicking them out shows on their screen by itself.
     await page.reload();
     await field(page, "Search companies and people").fill("swagdy test");
     await expect(page.getByText(/Last sign-in today/).first()).toBeVisible();
@@ -357,8 +378,8 @@ test.describe("an admin", () => {
     await page.getByRole("button", { name: "Sign out now" }).click();
     await expect(page.getByText("Signed out everywhere.")).toBeVisible();
     await expectAccessible(page);
-    await field(their, "Purchase price").fill("5");
-    await expect(their.getByText("You were signed out.")).toBeVisible();
+    // They do not have to touch anything.
+    await expect(their.getByText("You were signed out.")).toBeVisible({ timeout: 30_000 });
 
     await page.getByRole("button", { name: "Reset password" }).click();
     await page.getByRole("button", { name: "Reset password" }).click();

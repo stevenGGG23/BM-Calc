@@ -7,7 +7,7 @@ import { formatBytes, searchCompanies, type AdminCompany, type AdminOverview, ty
 import { formatPercent } from "@/lib/format";
 import { daysLeft } from "@/lib/house";
 import { ask } from "@/lib/storage";
-import { AddCompany, AddPerson, ManageCompany, ManagePerson, useAdmin } from "./admin-dialogs";
+import { AddCompany, AddPerson, ManageCompany, ManagePerson, useAdmin } from "./admin-panel-parts";
 import { Card } from "./card";
 import { SelectField } from "./fields";
 import { TextField, When } from "./form";
@@ -77,12 +77,12 @@ function Company({ company, onManage, onAdd, onPerson }: { company: AdminCompany
         </div>
         <div className="button-row">
           {!deletedAt && (
-            <button type="button" className="button" onClick={onAdd} aria-label={`Add a person to ${name}`}>
+            <button type="button" id={`add-${company.id}`} className="button" onClick={onAdd} aria-label={`Add a person to ${name}`}>
               <UserPlus aria-hidden size={18} />
               Add a person
             </button>
           )}
-          <button type="button" className="button" onClick={onManage} aria-label={`Manage ${name}`}>
+          <button type="button" id={`manage-${company.id}`} className="button" onClick={onManage} aria-label={`Manage ${name}`}>
             Manage
           </button>
         </div>
@@ -103,7 +103,7 @@ function Company({ company, onManage, onAdd, onPerson }: { company: AdminCompany
               </span>
             </div>
             {!deletedAt && (
-              <button type="button" className="button" onClick={() => onPerson(person.id)} aria-label={`Manage ${person.name}`}>
+              <button type="button" id={`manage-${person.id}`} className="button" onClick={() => onPerson(person.id)} aria-label={`Manage ${person.name}`}>
                 Manage
               </button>
             )}
@@ -160,46 +160,61 @@ export function AdminPanel({ me, overview, firstLog }: { me: string; overview: A
   const [open, setOpen] = useState<Open>(null);
   const { companies } = overview;
   const shown = searchCompanies(companies, search);
-  const close = () => setOpen(null);
+  /** Back to the list, on the button that was pressed, so nobody loses their place. */
+  const close = () => {
+    const button = open && "id" in open ? `${open.kind === "add-person" ? "add" : "manage"}-${open.id}` : "add-company";
+    setOpen(null);
+    requestAnimationFrame(() => document.getElementById(button)?.focus());
+  };
   const people = companies.reduce((sum, company) => sum + company.people.length, 0);
 
   const company = companies.find(({ id }) => open && "id" in open && open.id === id);
   const person = companies.flatMap((each) => each.people).find(({ id }) => open?.kind === "person" && open.id === id);
+  const panel =
+    open?.kind === "add-company" ? (
+      <AddCompany onClose={close} />
+    ) : open?.kind === "company" && company ? (
+      <ManageCompany key={company.id} company={company} onClose={close} />
+    ) : open?.kind === "add-person" && company ? (
+      <AddPerson key={company.id} company={company} onClose={close} />
+    ) : open?.kind === "person" && person ? (
+      <ManagePerson key={person.id} person={person} isMe={person.id === me} onClose={close} />
+    ) : null;
 
   return (
     <div className="shell">
       <Band icon={ShieldCheck} title="Admin" lead="Companies and the people in them. You cannot see anyone's deals here.">
-        <button type="button" className="button button-main" onClick={() => setOpen({ kind: "add-company" })}>
+        <button type="button" id="add-company" className="button button-main" onClick={() => setOpen({ kind: "add-company" })}>
           <Plus aria-hidden size={18} />
           Add a company
         </button>
       </Band>
       <div className="page-body admin">
         <div className="stack">
-          <h2 className="admin-title">
-            <Building2 aria-hidden size={20} /> {companies.length} {companies.length === 1 ? "company" : "companies"}, {people} {people === 1 ? "person" : "people"}
-          </h2>
-          <TextField label="Search companies and people" type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
-          {shown.map((each) => (
-            <Company
-              key={each.id}
-              company={each}
-              onManage={() => setOpen({ kind: "company", id: each.id })}
-              onAdd={() => setOpen({ kind: "add-person", id: each.id })}
-              onPerson={(id) => setOpen({ kind: "person", id })}
-            />
-          ))}
-          {shown.length === 0 && <p className="note">Nobody matches your search.</p>}
+          {panel ?? (
+            <>
+              <h2 className="admin-title">
+                <Building2 aria-hidden size={20} /> {companies.length} {companies.length === 1 ? "company" : "companies"}, {people} {people === 1 ? "person" : "people"}
+              </h2>
+              <TextField label="Search companies and people" type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
+              {shown.map((each) => (
+                <Company
+                  key={each.id}
+                  company={each}
+                  onManage={() => setOpen({ kind: "company", id: each.id })}
+                  onAdd={() => setOpen({ kind: "add-person", id: each.id })}
+                  onPerson={(id) => setOpen({ kind: "person", id })}
+                />
+              ))}
+              {shown.length === 0 && <p className="note">Nobody matches your search.</p>}
+            </>
+          )}
         </div>
         <div className="stack">
           <Usage overview={overview} />
           <Log first={firstLog} />
         </div>
       </div>
-      {open?.kind === "add-company" && <AddCompany onClose={close} />}
-      {open?.kind === "company" && company && <ManageCompany company={company} onClose={close} />}
-      {open?.kind === "add-person" && company && <AddPerson company={company} onClose={close} />}
-      {open?.kind === "person" && person && <ManagePerson person={person} isMe={person.id === me} onClose={close} />}
     </div>
   );
 }
