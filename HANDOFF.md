@@ -32,6 +32,14 @@ Open a house and press **Expenses**. On a computer, type each bill in the empty 
 - A deleted house can be restored for 30 days, from the **Undo** right after deleting, from **Recently deleted** on the **Houses** page, or by opening it and pressing **Restore it**. A deleted house can be looked at but not changed. After 30 days its bills and receipts are gone for good.
 - Once a month, download the **Excel** file and the **zip** of receipts for each open house, and keep them somewhere safe. It is the only backup of the receipts.
 
+## Follow the job, and keep subs and lenders
+
+- **Progress.** The bar at the top of each house says how much is done and what is next. Press **Stages** to tick a stage, change its date or add a note. **Change stages** renames, adds, removes and moves stages, and changes what each one is worth, for that house only. The house PDF has the stages and dates too.
+- **Subs and lenders.** Press **Subs** at the top, or **Subs and lenders** on the **Houses** page. The list is shared by all houses of the company. Each sub shows what you paid them in the year you pick, what you still owe, and their bills. **Paid, no W-9** marks anyone you paid who has not given you a W-9.
+- Keep the W-9 itself somewhere safe, not on this site. Never type a Social Security or tax ID number here.
+- Deleting a sub never deletes their bills. The totals leave out bills of deleted houses.
+- For taxes, pick the year and download **Excel** or **CSV** at the bottom of the page.
+
 ## Add someone
 
 1. Sign in as an admin and open **Admin**.

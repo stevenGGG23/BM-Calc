@@ -2,14 +2,15 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { dealNumbers, type Deal } from "@/lib/deal";
 import { buildReport, printable, reportName } from "@/lib/pdf";
+import type { Stage } from "@/lib/progress";
 import { exampleDeal, newDeal } from "@/lib/saved-deal";
 import { spreadsheetHouse } from "./fixtures";
 
 const logo = new Uint8Array(readFileSync("public/logo/logo-horizontal-white.png"));
 
 /** Everything written on each page. */
-function pages(deal: Deal): string[] {
-  const doc = buildReport(deal, dealNumbers(deal), logo);
+function pages(deal: Deal, stages?: Stage[]): string[] {
+  const doc = buildReport(deal, dealNumbers(deal), logo, stages);
   const { pages: drawn } = doc.internal as unknown as { pages: string[][] };
   return drawn.slice(1).map((page) =>
     [...page.join("\n").matchAll(/\((.*?)(?<!\\)\) Tj/g)].map(([, text]) => text.replace(/\\(.)/g, "$1")).join("\n"),
@@ -27,6 +28,13 @@ describe("the PDF report", () => {
       "M&B Development", "Bishoy 615-336-9846", "Mark 615-554-1033", "Estimates only.",
     ]) expect(text, part).toContain(part);
     expect(text).not.toMatch(/&amp;|Renovations/);
+  });
+
+  it("has the progress with the date of each stage, and nothing about it without stages", () => {
+    const stages: Stage[] = [{ id: "a", name: "Demo", worth: 10, date: "2026-03-15", note: "Two loads" }, { id: "b", name: "Framing", worth: 30, date: "", note: "" }];
+    const text = pages(spreadsheetHouse, stages).join("\n");
+    for (const part of ["Progress", "25% done", "Demo", "Two loads", "Mar 15, 2026", "Framing", "Not done"]) expect(text, part).toContain(part);
+    expect(pages(spreadsheetHouse, []).join("\n")).not.toContain("Not done");
   });
 
   it("shows the headline figures", () => {

@@ -10,11 +10,13 @@ import {
 } from "@/lib/expenses";
 import { plural } from "@/lib/format";
 import { houseName } from "@/lib/house";
+import type { Stage } from "@/lib/progress";
 import { DownloadMenu, type Format } from "../download-menu";
 import { SelectField } from "../fields";
 import { TextField } from "../form";
 import { Band, useReady } from "../frame";
 import { HouseTabs } from "../house-tabs";
+import { HouseProgress } from "../progress";
 import { DeletedHouse } from "../restore-house";
 import { BillForm } from "./bill-form";
 import { BookContext, useBook, useBookState } from "./book";
@@ -239,7 +241,7 @@ const useView = () => useSyncExternalStore(watchWidth, () => (matchMedia(WIDE).m
 const tabs = { bills: "Bills", draws: "Draws", categories: "Categories", vendors: "Stores and subs" };
 type Tab = keyof typeof tabs;
 
-export function ExpenseTracker({ person, first, rehab }: { person: string; first: Book; rehab: number }) {
+export function ExpenseTracker({ person, first, stages, rehab }: { person: string; first: Book; stages: Stage[]; rehab: number }) {
   const state = useBookState(first);
   const { book, problem, busy, deleted, undo } = state;
   const ready = useReady();
@@ -304,6 +306,7 @@ export function ExpenseTracker({ person, first, rehab }: { person: string; first
         <span className="house-bar-state" />
         <HouseTabs house={book.house} current="expenses" />
       </div>
+      {!state.houseDeleted && <HouseProgress house={book.house} first={stages} />}
       <div className="shell">
         <Band icon={ReceiptText} title="Expenses" lead="Every bill, payment and receipt of this house">
           <DownloadMenu onDownload={download} blocked={book.bills.length === 0 ? "Add a bill first, then download the report." : undefined} />

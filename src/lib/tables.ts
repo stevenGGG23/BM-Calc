@@ -2,6 +2,7 @@ import type { TermId } from "@/config/terms";
 import { calcFlip, positive, type FlipResult } from "./calc";
 import { extraLoanBasis, targetText, type Deal, type Numbers } from "./deal";
 import { formatDay, formatMoney, formatPercent, formatRate, parseDay, plainNumber, plural } from "./format";
+import { progressOf, type Stage } from "./progress";
 import { rateOffer, type Level } from "./rating";
 
 /**
@@ -464,5 +465,14 @@ export function workingTable(deal: Deal, { input, result, target, maxOffer, reha
         result.breakEvenSalePrice === null ? "None" : money(result.breakEvenSalePrice),
       ),
     ],
+  };
+}
+
+/** Every stage of the job, with the day it was done. */
+export function progressTable(stages: Stage[]): Table {
+  return {
+    title: "Progress",
+    total: `${progressOf(stages).percent}% done`,
+    rows: stages.map(({ name, date, note }) => ({ label: name, detail: note || undefined, values: [date ? formatDay(parseDay(date)!) : "Not done"] })),
   };
 }

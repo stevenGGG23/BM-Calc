@@ -143,6 +143,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"lenders": {
+                  Row: {
+                    "business": string,"company_id": string,"deleted_at": string | null,"email": string,"id": string,"loan_type": string,"name": string,"note": string,"phone": string,"w9_on": string | null,"w9_received": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "business"?: string,"company_id"?: string,"deleted_at"?: string | null,"email"?: string,"id"?: string,"loan_type"?: string,"name": string,"note"?: string,"phone"?: string,"w9_on"?: string | null,"w9_received"?: boolean
+                  }
+                  Update: {
+                    "business"?: string,"company_id"?: string,"deleted_at"?: string | null,"email"?: string,"id"?: string,"loan_type"?: string,"name"?: string,"note"?: string,"phone"?: string,"w9_on"?: string | null,"w9_received"?: boolean
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "lenders_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"payments": {
                   Row: {
                     "amount": number,"bill_id": string,"company_id": string,"detail": string,"draw": number | null,"house_id": string,"id": string,"is_refund": boolean,"method": string,"note": string,"paid_on": string,"position": number,"received": boolean
@@ -203,16 +223,36 @@ isOneToOne: false
       referencedColumns: ["id","house_id","company_id"]
     }
                   ]
-                },"vendors": {
+                },"stages": {
                   Row: {
-                    "company_id": string,"created_at": string,"id": string,"key": string,"merged_into": string | null,"name": string
+                    "company_id": string,"done_on": string | null,"house_id": string,"id": string,"name": string,"note": string,"position": number,"worth": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "company_id"?: string,"created_at"?: string,"id"?: string,"key"?: never,"merged_into"?: string | null,"name": string
+                    "company_id"?: string,"done_on"?: string | null,"house_id": string,"id"?: string,"name": string,"note"?: string,"position"?: number,"worth"?: number
                   }
                   Update: {
-                    "company_id"?: string,"created_at"?: string,"id"?: string,"key"?: never,"merged_into"?: string | null,"name"?: string
+                    "company_id"?: string,"done_on"?: string | null,"house_id"?: string,"id"?: string,"name"?: string,"note"?: string,"position"?: number,"worth"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "stages_house_id_company_id_fkey"
+      columns: ["house_id","company_id"]
+isOneToOne: false
+      referencedRelation: "houses"
+      referencedColumns: ["id","company_id"]
+    }
+                  ]
+                },"vendors": {
+                  Row: {
+                    "business": string,"company_id": string,"created_at": string,"email": string,"id": string,"is_sub": boolean,"key": string,"merged_into": string | null,"name": string,"note": string,"phone": string,"trade": string,"w9_on": string | null,"w9_received": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "business"?: string,"company_id"?: string,"created_at"?: string,"email"?: string,"id"?: string,"is_sub"?: boolean,"key"?: never,"merged_into"?: string | null,"name": string,"note"?: string,"phone"?: string,"trade"?: string,"w9_on"?: string | null,"w9_received"?: boolean
+                  }
+                  Update: {
+                    "business"?: string,"company_id"?: string,"created_at"?: string,"email"?: string,"id"?: string,"is_sub"?: boolean,"key"?: never,"merged_into"?: string | null,"name"?: string,"note"?: string,"phone"?: string,"trade"?: string,"w9_on"?: string | null,"w9_received"?: boolean
                   }
                   Relationships: [
                     {
@@ -315,6 +355,9 @@ isOneToOne: false
 "cleanup_rest":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"contact_book":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "expense_book":
 { Args: { "house": string }; Returns: Json
                            },
@@ -324,6 +367,9 @@ isOneToOne: false
 "finish_sign_in":
 { Args: { "email_key": string }; Returns: undefined
                            },
+"house_progress":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "make_first_admin":
 { Args: { "company_name": string,"person": string,"person_name": string }; Returns: undefined
                            },
@@ -332,6 +378,9 @@ isOneToOne: false
                            },
 "my_session":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"order_stages":
+{ Args: { "house": string,"stage_ids": (string)[] }; Returns: undefined
                            },
 "password_was_chosen":
 { Args: { "person": string }; Returns: undefined

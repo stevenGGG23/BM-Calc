@@ -1,0 +1,456 @@
+/* How far a house is, and the page of subs and lenders. */
+
+.progress {
+  margin: 0 var(--gutter) 12px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.progress-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 16px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 14px;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.progress-top:hover {
+  background: var(--soft);
+}
+
+.progress-top strong {
+  font-size: 0.9375rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.progress-top .progress-meter {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+
+.progress-open {
+  display: inline-flex;
+  white-space: nowrap;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+[aria-expanded="true"] > .progress-open svg,
+.contact-actions [aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.progress-meter {
+  display: block;
+  height: 8px;
+  overflow: hidden;
+  background: var(--tint);
+  border-radius: 4px;
+}
+
+.progress-meter > span {
+  display: block;
+  height: 100%;
+  background: var(--orange);
+}
+
+.progress > .field-error,
+.progress .button-row {
+  padding: 0 14px 14px;
+}
+
+@media (max-width: 599px) {
+  .row-card:has(.row-progress) {
+    flex-wrap: wrap;
+  }
+
+  .row-card .row-main:has(.row-progress) {
+    flex-basis: 100%;
+  }
+}
+
+.row-progress {
+  display: grid;
+  gap: 4px;
+  max-width: 420px;
+}
+
+/* ---------------------------------------------------------------- the stages */
+
+.stages {
+  margin: 0 14px 14px;
+  border-top: 1px solid var(--line);
+}
+
+.stages li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 80px 58px;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.stages .check {
+  gap: 4px;
+  min-height: 44px;
+  margin-left: -10px;
+}
+
+.stages .check span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.stage-share,
+.stage-date.is-empty {
+  color: var(--gray);
+  font-size: 0.875rem;
+}
+
+.stages input[type="text"],
+.stages input[type="date"] {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 10px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: inherit;
+  font: inherit;
+}
+
+.stages input[type="text"]:focus,
+.stages input[type="date"]:focus {
+  outline: 2px solid var(--navy);
+  outline-offset: 1px;
+}
+
+.stages input::placeholder {
+  color: #6b7885;
+  opacity: 1;
+}
+
+.stages .stage-date {
+  grid-column: 2 / -1;
+  grid-row: 1;
+  width: 150px;
+}
+
+.stage-date.is-empty {
+  text-align: right;
+}
+
+.stages .stage-note {
+  grid-column: 1 / 3;
+  grid-row: 2;
+}
+
+.stage-share {
+  grid-column: 3;
+  grid-row: 2;
+  text-align: right;
+}
+
+.stage-worth {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.875rem;
+}
+
+.stages .stage-worth input {
+  width: 72px;
+  font-size: 1rem;
+  text-align: right;
+}
+
+.stages.is-changing li {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 12px;
+}
+
+.stages.is-changing .stage-name {
+  grid-column: 1 / -1;
+}
+
+.stage-buttons {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.stage-buttons :disabled {
+  opacity: 0.35;
+}
+
+@media (min-width: 768px) {
+  .progress {
+    margin-inline: 0;
+  }
+
+  .progress-top {
+    grid-template-columns: minmax(0, 1fr) minmax(120px, 38%) auto;
+  }
+
+  .progress-top .progress-meter {
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  .stages li {
+    grid-template-columns: minmax(0, 1.2fr) 84px 150px minmax(0, 1fr);
+  }
+
+  .stage-share,
+  .stages .stage-date,
+  .stages .stage-note {
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  .stage-share {
+    text-align: left;
+  }
+
+  .stage-date.is-empty {
+    padding-left: 11px;
+    text-align: left;
+  }
+
+  .stages.is-changing li {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+
+  .stages.is-changing .stage-name {
+    grid-column: auto;
+  }
+}
+
+/* ---------------------------------------------------------------- subs and lenders */
+
+.contacts {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.contact {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 16px;
+  padding: 14px 16px;
+}
+
+.contact + .contact {
+  border-top: 1px solid var(--line);
+}
+
+.contact h2 {
+  font-size: 1rem;
+}
+
+.contact h2,
+.contact p,
+.contact-reach a {
+  overflow-wrap: anywhere;
+}
+
+.contact-name,
+.contact-reach,
+.contact-actions,
+.contact-w9,
+.sub-bills {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.contact-reach,
+.contact-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.contact-w9 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+@media (max-width: 599px) {
+  .contact-reach:empty {
+    display: none;
+  }
+}
+
+.contact-reach .only-mouse {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.contact-money {
+  font-variant-numeric: tabular-nums;
+}
+
+.contact-label {
+  display: block;
+  color: var(--gray);
+  font-size: 0.875rem;
+}
+
+.contact .help {
+  font-size: 0.875rem;
+}
+
+.sub-bills {
+  background: #fbfaf8;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.sub-bills li {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px 12px;
+  padding: 10px 12px;
+}
+
+.sub-bills li + li {
+  border-top: 1px solid var(--line);
+}
+
+.sub-bill-name {
+  display: grid;
+  grid-column: span 2;
+  overflow-wrap: anywhere;
+}
+
+.sub-bill-name a {
+  min-height: 44px;
+  margin-block: -11px;
+  padding-block: 11px;
+}
+
+.contact-files {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+
+.contact-files > div:first-child {
+  flex: 1 1 300px;
+}
+
+.contact-files .button-row {
+  margin: 0;
+}
+
+/* Room for the year and its arrow. */
+@media (min-width: 768px) {
+  .find .field:has(#year) {
+    flex: 0 0 140px;
+  }
+}
+
+@media (min-width: 600px) and (max-width: 999px) {
+  .contact {
+    grid-template-columns: 150px repeat(2, minmax(0, 1fr)) auto;
+    align-items: center;
+  }
+
+  .contact.is-lender {
+    grid-template-columns: 150px minmax(0, 1fr) auto;
+  }
+
+  .contact-name {
+    grid-column: span 2;
+  }
+
+  .contact:not(.is-lender) .contact-reach {
+    grid-column: span 2;
+  }
+
+  .contact.is-lender .contact-reach {
+    grid-column: 3;
+  }
+
+  .contact .contact-w9 {
+    grid-column: 1;
+  }
+
+  .contact .contact-actions {
+    grid-column: -2;
+  }
+
+  .contact-reach,
+  .contact-actions {
+    justify-content: flex-end;
+  }
+}
+
+@media (min-width: 1000px) {
+  .contact {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.2fr) 120px 120px 120px 270px;
+    align-items: center;
+  }
+
+  .contact.is-lender {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.2fr) 120px 270px;
+  }
+
+  .contact-name,
+  .contact-reach,
+  .contact-actions,
+  .contact-w9 {
+    grid-column: auto;
+  }
+
+  .contact-w9 {
+    display: grid;
+    justify-items: start;
+  }
+
+  .contact-reach {
+    display: grid;
+    gap: 0;
+  }
+
+  .contact-reach .only-mouse {
+    min-height: 44px;
+  }
+
+  .contact-money {
+    text-align: right;
+  }
+
+  .contact-actions {
+    justify-content: flex-end;
+  }
+
+  .sub-bills li {
+    grid-template-columns: 110px minmax(0, 1fr) repeat(3, 130px);
+    align-items: center;
+  }
+
+  .sub-bill-name {
+    grid-column: auto;
+  }
+}

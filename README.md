@@ -31,6 +31,12 @@ Receipts go from the browser straight to private storage. Photos are made smalle
 
 A test that opens a real iPhone photo needs one: `HEIC_SAMPLE=photo.heic npm run test:browser`. Without it that test is skipped.
 
+## Progress, subs and lenders
+
+Every house has a progress bar: the worth of the stages that are ticked, out of the worth of all stages (`src/lib/progress.ts`). A new house starts with ten stages, which can be changed for each house.
+
+**Subs and lenders** (`/contacts`) is one list for the whole company. Subs are the same names the bills use, with a mark that says they are a sub, so there is never a second list. Their totals use the same math as the Expenses tab (`src/lib/contacts.ts`). The site only keeps whether a W-9 was received and when. It refuses anything shaped like a Social Security or tax ID number.
+
 ## Who can see what
 
 Every page needs a login except the sign-in page, and only admins can make logins. An account is a company with one or more people, who share its houses. No company can see another's.

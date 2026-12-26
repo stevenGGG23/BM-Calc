@@ -1,6 +1,7 @@
 "use client";
 
 import { Plus } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { centsText, money, toCents } from "@/lib/cents";
 import { dayWords } from "@/lib/expense-report";
@@ -244,7 +245,12 @@ export function Vendors() {
   if (open) return <VendorForm key={open.id} vendor={open} onClose={() => setOpen(null)} />;
   return (
     <>
-      <p className="help">Names you type on bills are remembered here for all of your company&apos;s houses. The amounts are for this house.</p>
+      <div className="list-top">
+        <p className="help">Names you type on bills are remembered here for all of your company&apos;s houses. The amounts are for this house.</p>
+        <Link href="/contacts" prefetch={false} className="button">
+          Subs and lenders
+        </Link>
+      </div>
       {book.vendors.length === 0 && <p className="note">No stores or subs yet.</p>}
       <ul className="rows">
         {book.vendors.map((vendor) => {

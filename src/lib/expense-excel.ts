@@ -8,11 +8,11 @@ interface Live {
   formula: string;
   cents: number;
 }
-type Value = string | number | null | Date | { cents: number } | Live;
+export type Value = string | number | null | Date | { cents: number } | Live;
 
 const MONEY = '$#,##0.00;[Red]-$#,##0.00';
-const day = (date: string) => (date ? new Date(`${date}T00:00:00Z`) : null);
-const cash = (cents: number | null) => (cents === null ? null : { cents });
+export const day = (date: string) => (date ? new Date(`${date}T00:00:00Z`) : null);
+export const cash = (cents: number | null) => (cents === null ? null : { cents });
 
 function put(cell: Cell, value: Value, bold = false) {
   cell.font = bodyFont(bold);
@@ -42,7 +42,7 @@ interface Column {
 }
 
 /** A list with headings on row 3 that stay in view, and totals under it that follow every change. */
-function list(ws: Worksheet, title: string, columns: Column[], rows: Value[][]) {
+export function list(ws: Worksheet, title: string, columns: Column[], rows: Value[][]) {
   setupSheet(ws, title);
   ws.views = [{ state: "frozen", xSplit: 0, ySplit: FIRST - 1 }];
   ws.pageSetup = { ...ws.pageSetup, orientation: columns.length > 6 ? "landscape" : "portrait", printTitlesRow: `${FIRST - 1}:${FIRST - 1}` };

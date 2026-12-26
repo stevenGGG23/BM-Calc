@@ -53,6 +53,9 @@ export interface Vendor {
   name: string;
   /** Other names that were merged into this one. */
   aliases: string[];
+  /** Someone put it in the list of subs, on the page with subs and lenders. */
+  sub?: boolean;
+  trade?: string;
 }
 
 export interface Category {

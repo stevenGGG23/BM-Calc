@@ -4,6 +4,7 @@ import type { Deal, Numbers } from "./deal";
 import { formatDay, formatMoney, formatPercent, plainNumber } from "./format";
 import { gold, gray, ink, line, navy, soft } from "./pdf-colors";
 import { drawMap, mapHeight } from "./pdf-map";
+import type { Stage } from "./progress";
 import { levelColors, type Level, type Rating } from "./rating";
 import {
   afterClosingTable,
@@ -14,6 +15,7 @@ import {
   holdingTable,
   maxOfferTable,
   offersTable,
+  progressTable,
   propertyTable,
   rehabItemTables,
   rehabTable,
@@ -306,7 +308,7 @@ function headlines({ result, maxOffer, target, rehab, ready }: Numbers): [string
   ];
 }
 
-export function buildReport(deal: Deal, numbers: Numbers, logo: Uint8Array | null): jsPDF {
+export function buildReport(deal: Deal, numbers: Numbers, logo: Uint8Array | null, stages: Stage[] = []): jsPDF {
   const { result, ready, rehab } = numbers;
   const report = new Report();
   const title = deal.address.trim() || "House flip estimate";
@@ -338,6 +340,7 @@ export function buildReport(deal: Deal, numbers: Numbers, logo: Uint8Array | nul
   }
   if (ready) report.add(sellingTable(deal, numbers));
   report.add(propertyTable(deal));
+  if (stages.length > 0) report.add(progressTable(stages));
   if (rehab.total > 0) {
     report.add({ ...rehabTable(deal, numbers), title: "Rehab estimate" });
     rehabItemTables(numbers).forEach((table) => report.add(table));
@@ -365,6 +368,6 @@ export async function pdfLogo(): Promise<Uint8Array | null> {
   return logo && new Uint8Array(logo);
 }
 
-export async function downloadReport(deal: Deal, numbers: Numbers): Promise<void> {
-  buildReport(deal, numbers, await pdfLogo()).save(reportName(deal));
+export async function downloadReport(deal: Deal, numbers: Numbers, stages: Stage[]): Promise<void> {
+  buildReport(deal, numbers, await pdfLogo(), stages).save(reportName(deal));
 }

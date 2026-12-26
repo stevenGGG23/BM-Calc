@@ -1128,13 +1128,15 @@ li.bill h2 {
 /* ---------------------------------------------------------------- checkboxes with room for a thumb around them */
 
 .expenses .check,
-.bill-screen .check {
+.bill-screen .check,
+.progress .check {
   gap: 4px;
   margin-left: -10px;
 }
 
 .expenses .check input,
-.bill-screen .check input {
+.bill-screen .check input,
+.progress .check input {
   display: grid;
   place-items: center;
   width: 44px;
@@ -1146,7 +1148,8 @@ li.bill h2 {
 }
 
 .expenses .check input::before,
-.bill-screen .check input::before {
+.bill-screen .check input::before,
+.progress .check input::before {
   content: "";
   width: 24px;
   height: 24px;
@@ -1156,25 +1159,29 @@ li.bill h2 {
 }
 
 .expenses .check input[type="radio"]::before,
-.bill-screen .check input[type="radio"]::before {
+.bill-screen .check input[type="radio"]::before,
+.progress .check input[type="radio"]::before {
   border-radius: 50%;
 }
 
 .expenses .check input:checked::before,
-.bill-screen .check input:checked::before {
+.bill-screen .check input:checked::before,
+.progress .check input:checked::before {
   background-color: var(--navy);
   border-color: var(--navy);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.5l3.5 3.5L13 4.5'/%3E%3C/svg%3E");
 }
 
 .expenses .check input[type="radio"]:checked::before,
-.bill-screen .check input[type="radio"]:checked::before {
+.bill-screen .check input[type="radio"]:checked::before,
+.progress .check input[type="radio"]:checked::before {
   background: #fff;
   border: 8px solid var(--navy);
 }
 
 .expenses .check input:focus-visible,
-.bill-screen .check input:focus-visible {
+.bill-screen .check input:focus-visible,
+.progress .check input:focus-visible {
   outline: 3px solid var(--navy);
   outline-offset: -4px;
   border-radius: 10px;
@@ -1182,7 +1189,8 @@ li.bill h2 {
 
 @media (forced-colors: active) {
   .expenses .check input,
-  .bill-screen .check input {
+  .bill-screen .check input,
+  .progress .check input {
     appearance: auto;
   }
 }

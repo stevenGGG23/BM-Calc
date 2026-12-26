@@ -18,8 +18,10 @@ export function VendorList({ id }: { id: string }) {
   const { book } = useBook();
   return (
     <datalist id={id}>
-      {book.vendors.map(({ id: vendor, name }) => (
-        <option key={vendor} value={name} />
+      {book.vendors.map(({ id: vendor, name, sub, trade }) => (
+        <option key={vendor} value={name}>
+          {sub ? `Sub${trade ? `, ${trade}` : ""}` : undefined}
+        </option>
       ))}
     </datalist>
   );
@@ -39,6 +41,18 @@ export function SameVendor({ value, onPick }: { value: string; onPick: (name: st
         </button>
       ))}
     </div>
+  );
+}
+
+/** Puts a new sub in the list while adding the bill. A store does not need it. */
+export function AddSub({ state: { draft, change } }: { state: DraftState }) {
+  const { book } = useBook();
+  if (!draft.vendorName.trim() || findVendor(book.vendors, draft.vendorName)?.sub) return null;
+  return (
+    <label className="check">
+      <input type="checkbox" checked={draft.asSub === true} onChange={(event) => change({ asSub: event.target.checked })} />
+      <span>Add to our list of subs</span>
+    </label>
   );
 }
 
@@ -216,7 +230,7 @@ export function BillForm({ person, start, onClose, onSaved }: { person: string; 
   const submit = async () => {
     const read = state.read();
     if ("problem" in read) return state.setProblem(read.problem);
-    if (!(await act("save-bill", { bill: read.bill, save: state.saveId }))) return;
+    if (!(await act("save-bill", { bill: read.bill, save: state.saveId, asSub: draft.asSub }))) return;
     state.forget();
     if (files.length > 0) addFiles(draft.id, files);
     onSaved(mode === "pay" ? "Payment saved." : mode === "return" ? "Return saved." : "Bill saved.");
@@ -270,6 +284,7 @@ export function BillForm({ person, start, onClose, onSaved }: { person: string; 
                 <PickedFiles files={files} onChange={state.setFiles} />
               </div>
               <VendorField value={draft.vendorName} onChange={state.setVendor} />
+              <AddSub state={state} />
               <MoneyField label="Total bill" value={draft.total} onChange={(event) => change({ total: event.target.value })} />
               <TextField label="Date" type="date" value={draft.date} onChange={(event) => change({ date: event.target.value })} />
               <TextField label="Description" maxLength={500} value={draft.description} onChange={(event) => change({ description: event.target.value })} />

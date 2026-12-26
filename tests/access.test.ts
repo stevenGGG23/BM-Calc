@@ -12,7 +12,7 @@ it("every page and request asks who it is for", () => {
   const free = ["app/sign-in/page.tsx", "app/api/sign-in/route.ts", "app/api/sign-out/route.ts", "app/api/cleanup/route.ts"];
   const doors = files.filter((file) => /^app\/.*(page\.tsx|route\.ts)$/.test(file) && !free.includes(file));
   // Exact, so a new one cannot be added without coming past here.
-  expect(doors).toHaveLength(15);
+  expect(doors).toHaveLength(18);
   for (const file of doors) expect(read(file), file).toMatch(/requirePerson\(|requireAdmin\(|CalculatorPage|forPerson\(|forAdmin\(/);
   for (const file of doors.filter((name) => name.includes("admin"))) expect(read(file), file).toMatch(/requireAdmin\(|forAdmin\(/);
 });

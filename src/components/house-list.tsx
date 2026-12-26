@@ -6,10 +6,12 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { formatMoney, plural } from "@/lib/format";
 import { DAYS_TO_RESTORE, daysLeft, houseName, newId, type House } from "@/lib/house";
+import { progressOf, type StageLine } from "@/lib/progress";
 import type { Rating } from "@/lib/rating";
 import { newDeal } from "@/lib/saved-deal";
 import { Dialog, Form, TextField, useRefresh, useSend, When } from "./form";
 import { Band, useReady } from "./frame";
+import { Meter } from "./progress";
 import { BACK, useNews, useRestore } from "./restore-house";
 
 export interface HouseRow extends Omit<House, "deal"> {
@@ -18,6 +20,7 @@ export interface HouseRow extends Omit<House, "deal"> {
   profit: number | null;
   cash: number | null;
   rating: Pick<Rating, "level" | "words"> | null;
+  stages: StageLine[];
 }
 
 function AddHouse({ onClose }: { onClose: () => void }) {
@@ -118,6 +121,9 @@ export function HouseList({ company, houses }: { company: string; houses: HouseR
   return (
     <div className="shell">
       <Band icon={HouseIcon} title="Houses" lead={`Everyone at ${company} sees and works on the same list`}>
+        <Link href="/contacts" prefetch={false} className="button">
+          Subs and lenders
+        </Link>
         <button type="button" className="button button-main" onClick={() => setAdding(true)}>
           <Plus aria-hidden size={18} />
           Add a house
@@ -153,6 +159,12 @@ export function HouseList({ company, houses }: { company: string; houses: HouseR
                       </>
                     )}
                   </span>
+                  {house.stages.length > 0 && (
+                    <span className="row-progress">
+                      <span>{progressOf(house.stages).words}</span>
+                      <Meter stages={house.stages} />
+                    </span>
+                  )}
                   <span className="help">
                     Changed <When at={house.updatedAt} />
                     {house.updatedBy && ` by ${house.updatedBy}`}

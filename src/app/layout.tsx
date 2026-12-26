@@ -7,6 +7,7 @@ import "./globals.css";
 import "./calculators.css";
 import "./people.css";
 import "./expenses.css";
+import "./progress.css";
 
 const archivo = Archivo({ subsets: ["latin"], variable: "--font-archivo", display: "swap" });
 

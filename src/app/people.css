@@ -54,6 +54,13 @@
   }
 }
 
+/* The Houses page has a button to the same place. */
+@media (max-width: 359px) {
+  .places-contacts {
+    display: none !important;
+  }
+}
+
 @media (min-width: 1000px) {
   .site-header .wrap {
     flex-wrap: nowrap;

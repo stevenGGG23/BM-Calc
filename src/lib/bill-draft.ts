@@ -29,6 +29,8 @@ export interface BillDraft {
   category: string;
   status: JobStatus;
   note: string;
+  /** Puts the name in the list of subs with this bill. */
+  asSub?: boolean;
   plan: PayPlan;
   percent: string;
   /** For the plan "part": what is paid now. Empty is nothing. */

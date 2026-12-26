@@ -64,4 +64,11 @@ test.describe("labels and boxes line up across each row", () => {
     await expect(page.locator("fieldset.pay-row")).toHaveCount(2);
     await expectStraight(page, "expenses");
   });
+
+  test("subs and lenders", async ({ page }) => {
+    await page.goto("/contacts");
+    await page.getByRole("button", { name: "Add a sub" }).click();
+    await page.getByLabel("W-9 received").check();
+    await expectStraight(page, "a sub");
+  });
 });

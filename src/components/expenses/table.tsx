@@ -8,7 +8,7 @@ import { billMath, isFiltered, jobStatuses, methods, paymentStatus, picksPayment
 import { plural } from "@/lib/format";
 import { newId } from "@/lib/house";
 import { RECEIPT_TYPES } from "@/lib/receipt-files";
-import { PickedFiles, PickFiles, Plan, Rows, SameVendor, VendorList } from "./bill-form";
+import { AddSub, PickedFiles, PickFiles, Plan, Rows, SameVendor, VendorList } from "./bill-form";
 import { today, useBook } from "./book";
 import { DrawTag, PaidWith, titleOf, UploadNotes } from "./parts";
 import { ReceiptButton } from "./receipts";
@@ -566,6 +566,7 @@ function Entry({ person, start, list, focus, onSent }: { person: string; start: 
               <button type="button" className="button" onClick={clear}>
                 Clear
               </button>
+              <AddSub state={state} />
               <span className="help">{state.kept ? "This is what you typed before. It was not saved yet." : "Enter saves the bill too."}</span>
             </div>
           )}
