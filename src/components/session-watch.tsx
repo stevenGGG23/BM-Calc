@@ -3,6 +3,8 @@
 import { useEffect } from "react";
 import { ask, latestHouse, refreshHouse, startSaving } from "@/lib/storage";
 
+/** Soon after a page opens, in case it was loaded while the last save was still on its way. */
+const FIRST_MS = 1_500;
 const BUSY_MS = 20_000;
 const IDLE_MS = 60_000;
 /** After this long without a tap or a key, the page asks less often. */
@@ -32,7 +34,7 @@ export function SessionWatch({ person }: { person: string }) {
       timer = setTimeout(check, Date.now() - lastTouch > IDLE_AFTER_MS ? IDLE_MS : BUSY_MS);
     };
     const touch = () => (lastTouch = Date.now());
-    timer = setTimeout(check, BUSY_MS);
+    timer = setTimeout(check, FIRST_MS);
     const again = ["pageshow", "online"] as const;
     again.forEach((name) => window.addEventListener(name, check));
     document.addEventListener("visibilitychange", check);

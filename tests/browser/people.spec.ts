@@ -173,6 +173,18 @@ test.describe("houses", () => {
   });
 });
 
+test("a page that loaded just before a save arrived catches up by itself", async ({ page, student }) => {
+  const { id } = await newHouse(student.db, "3 Just In Time Ct");
+  await page.route(`**/?house=${id}`, async (route) => {
+    // The page is made first, and only then does the save reach the database.
+    const response = await route.fetch();
+    await must(student.db.rpc("save_house", { house: id, changes: { purchasePrice: 210_000 }, is_new: false }));
+    await route.fulfill({ response });
+  });
+  await open(page, `/?house=${id}`);
+  await expect(field(page, "Purchase price")).toHaveValue("210,000");
+});
+
 test.describe("losing signal", () => {
   test("what was typed comes back after the page is closed", async ({ page, context, student }) => {
     await open(page);

@@ -26,6 +26,7 @@ interface Unsaved {
 }
 
 const PAUSE_MS = 700;
+const LOOK_AGAIN_MS = 2_000;
 const RETRY_MS = [2_000, 5_000, 10_000, 30_000];
 /** A browser lets this much finish sending after the page is closed. */
 const KEEPALIVE_BYTES = 60_000;
@@ -85,15 +86,19 @@ function keep(house: string) {
   }
 }
 
-/** Takes over what earlier visits could not send. Other tabs that are still open look after their own. */
-async function pickUpLeftovers() {
+/** Takes over what earlier visits could not send. Other tabs that are still open look after their own. True when there were any of those. */
+async function pickUpLeftovers(): Promise<boolean> {
   const openTabs = new Set((await navigator.locks?.query().catch(() => null))?.held?.map(({ name }) => name));
   const mine = `${PREFIX}${person}:`;
+  let inOtherTabs = false;
   const found = Object.keys(localStorage)
     .filter((key) => key.startsWith(mine) && !key.startsWith(`${mine}${tab}:`))
     .flatMap((key) => {
       const [otherTab, house] = key.slice(mine.length).split(":");
-      if (openTabs.has(`tab:${otherTab}`)) return [];
+      if (openTabs.has(`tab:${otherTab}`)) {
+        inOtherTabs = true;
+        return [];
+      }
       try {
         const { changes, isNew, at } = JSON.parse(localStorage.getItem(key) ?? "");
         return [{ key, house, at: Number(at), isNew: isNew === true, changes: readChanges(changes) }];
@@ -109,6 +114,7 @@ async function pickUpLeftovers() {
     keep(house);
     if (status.kept) localStorage.removeItem(key);
   }
+  return inOtherTabs;
 }
 
 function merge(older: Partial<Deal>, newer: Partial<Deal>): Partial<Deal> {
@@ -236,7 +242,8 @@ async function begin(who: string) {
   window.addEventListener("pagehide", () => void send());
   window.addEventListener("online", () => void send());
   try {
-    await pickUpLeftovers();
+    // After a refresh, the browser can take a moment to notice that the old page is gone.
+    if (await pickUpLeftovers()) setTimeout(() => void pickUpLeftovers().then(send, () => {}), LOOK_AGAIN_MS);
   } catch {
     // The browser does not allow saved data, so nothing was left behind either.
   }
