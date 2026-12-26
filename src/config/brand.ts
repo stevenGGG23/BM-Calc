@@ -7,7 +7,7 @@ export const brand = {
   /** Goes under the icon on a phone's home screen, where there is room for about 12 letters. */
   shortName: "M&B Flip",
   description:
-    "Free house flip calculators. See your profit, the cash you need, the rehab cost and the most you should pay, then download it all as a PDF.",
+    "House flip calculators for our students. See your profit, the cash you need, the rehab cost and the most you should pay, then download it all as a PDF.",
   logo: {
     horizontal: "/logo/logo-horizontal.svg?v=2",
     horizontalWhite: "/logo/logo-horizontal-white.svg?v=2",

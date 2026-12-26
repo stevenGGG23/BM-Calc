@@ -1,12 +1,12 @@
 "use client";
 
 import { CalendarDays, CreditCard, HandCoins, Handshake, House, Target } from "lucide-react";
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { extraLoanBasis, targetText, type Deal, type LoanBasis, type Numbers } from "@/lib/deal";
 import { formatMoney, formatPercent, formatRate } from "@/lib/format";
-import { updateDeal, useApp } from "@/lib/store";
+import { useApp, useStore } from "@/lib/store";
 import { Card } from "./card";
+import { CalculatorLink } from "./calculator-link";
 import { DealNumber, DealSelect, DealText, NumberField } from "./fields";
 
 /** The groups of fields. More than one calculator uses most of them, always with the same numbers. */
@@ -27,6 +27,7 @@ function More({ label, children }: { label: string; children: ReactNode }) {
 /** One rehab cost for every calculator. It comes from the Rehab estimator until someone types over it. */
 function RehabCost({ deal, numbers: { rehab, result } }: Props) {
   const round = useApp((app) => app.round);
+  const { updateDeal } = useStore();
   const fromList = deal.rehabFrom === "list";
   const each = deal.sqft && result.rehab > 0 ? ` ${formatMoney(result.rehab / deal.sqft)} per square foot.` : "";
   return (
@@ -41,7 +42,7 @@ function RehabCost({ deal, numbers: { rehab, result } }: Props) {
       help={
         fromList ? (
           <>
-            From your <Link href="/rehab">Rehab estimator</Link>.{each}
+            From your <CalculatorLink path="/rehab">Rehab estimator</CalculatorLink>.{each}
           </>
         ) : rehab.total > 0 ? (
           <button type="button" className="link-button" onClick={() => updateDeal({ rehabFrom: "list" })}>
@@ -49,7 +50,7 @@ function RehabCost({ deal, numbers: { rehab, result } }: Props) {
           </button>
         ) : (
           <>
-            {each || "Not sure?"} <Link href="/rehab">Add it up item by item</Link>
+            {each || "Not sure?"} <CalculatorLink path="/rehab">Add it up item by item</CalculatorLink>
           </>
         )
       }
@@ -253,6 +254,7 @@ export function SellingCard() {
 
 /** The target, and the most you can pay and still reach it. */
 export function MaxOfferCard({ deal, numbers: { result, target, maxOffer, atMaxOffer } }: Props) {
+  const { updateDeal } = useStore();
   const room = (maxOffer ?? 0) - result.purchasePrice;
   return (
     <Card title="Max offer" icon={Target} term="maxOffer">

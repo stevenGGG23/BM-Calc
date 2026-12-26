@@ -1,58 +1,163 @@
 "use client";
 
-import { useMemo, useSyncExternalStore } from "react";
+import { createContext, useContext, useMemo, useSyncExternalStore } from "react";
 import { dealNumbers, type Deal, type Num, type Numbers } from "./deal";
-import { exampleDeal, newDeal } from "./saved-deal";
-import { loadDeal, saveDeal, type SaveProblem } from "./storage";
+import { newId, type House } from "./house";
+import { dealChanges, exampleDeal, newDeal, withChanges } from "./saved-deal";
+import { edit, firstStep, stepBack, swap, type Steps } from "./steps";
+import { latestHouse, onHouse, refreshHouse, save, sawHouse, startSaving, unsavedChanges } from "./storage";
 
-/**
- * The numbers on screen. Every change is saved right away, so a refresh, a closed tab or a dead battery
- * never loses typed work.
- */
-export interface AppState {
-  /** False on the server and for the first instant in the browser, before saved numbers are read. */
-  ready: boolean;
+/** One version of what is on screen. The house is null until something is typed, because there is nothing to save yet. */
+interface Sheet {
+  house: string | null;
   deal: Deal;
-  /** Earlier versions, newest last. */
-  past: Deal[];
-  /** Goes up when every field gets new contents at once, so half-typed text does not stay behind. */
-  round: number;
-  problem: SaveProblem | null;
 }
 
-const HISTORY_LIMIT = 50;
-/** Typing in one field counts as a single step to undo, as long as there is no long pause. */
-const SAME_EDIT_MS = 4_000;
-
-const firstState: AppState = { ready: false, deal: newDeal(), past: [], round: 0, problem: null };
-
-let state = firstState;
-let lastEdit = { field: "", at: 0 };
-const listeners = new Set<() => void>();
-
-function set(change: Partial<AppState>): void {
-  state = { ...state, ...change };
-  listeners.forEach((listener) => listener());
+export interface AppState extends Steps<Sheet> {
+  house: string | null;
+  deal: Deal;
+  /** Set when someone in the company deleted this house. */
+  deletedAt: string | null;
+  /** The address asked for a house that is not in this company's list. */
+  missing: boolean;
 }
 
-function currentState(): AppState {
-  if (!state.ready && typeof window !== "undefined") {
-    state = { ...state, ready: true, deal: loadDeal() ?? state.deal };
-  }
-  return state;
+/** What the server found for this page. */
+export interface Opened {
+  person: string;
+  house: House | null;
+  /** The house that should be on screen, whether or not it was found. */
+  asked: string | null;
+  /** True when the address asked for it. Otherwise it is the last one that was open. */
+  fromAddress: boolean;
 }
 
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
+/** Keeps the address and the next visit on the same house. */
+function remember(house: string | null) {
+  const url = new URL(window.location.href);
+  if (house) url.searchParams.set("house", house);
+  else url.searchParams.delete("house");
+  if (url.href !== window.location.href) window.history.replaceState(null, "", url);
+  document.cookie = `house=${house ?? ""}; path=/; samesite=lax; max-age=${house ? 60 * 60 * 24 * 365 : 0}`;
+}
+
+/** The numbers on one page. Each page load makes its own, so on the server nobody's numbers can end up with anyone else. */
+export function createStore({ person, house, asked, fromAddress }: Opened) {
+  const fill = (steps: Steps<Sheet>, more: Partial<AppState> = {}): AppState => ({ deletedAt: null, missing: false, ...more, ...steps, ...steps.now });
+  const first = fill(firstStep({ house: house?.id ?? null, deal: house?.deal ?? newDeal() }), { deletedAt: house?.deletedAt ?? null });
+  let state = first;
+  const listeners = new Set<() => void>();
+  const set = (next: AppState) => {
+    state = next;
+    listeners.forEach((listener) => listener());
+  };
+
+  /** Shows a new version and saves what is different about it. */
+  const show = (steps: Steps<Sheet>) => {
+    const { house: from, deal: before } = state;
+    const { house: to, deal } = steps.now;
+    if (to && to !== from && !latestHouse(to) && !unsavedChanges(to)) save(to, deal, true);
+    else if (to && to === from) {
+      const changes = dealChanges(before, deal);
+      if (Object.keys(changes).length > 0) save(to, changes);
+    }
+    set(fill(steps, { deletedAt: to === from ? state.deletedAt : null }));
+    if (to === from) return;
+    remember(to);
+    const known = to && latestHouse(to);
+    if (known) {
+      // Back to an earlier house. Someone else may have changed it in the meantime.
+      onArrival(known);
+      refreshHouse(known.id).catch(() => {});
+    }
+  };
+
+  /** Fits in a version from the database, without touching what is not saved yet. Undo keeps other people's changes too. */
+  const onArrival = (arrived: House) => {
+    if (arrived.id !== state.house) return;
+    const deal = withChanges(arrived.deal, unsavedChanges(arrived.id) ?? {});
+    const changes = dealChanges(state.deal, deal);
+    const update = (sheet: Sheet) => (sheet.house === arrived.id ? { ...sheet, deal: withChanges(sheet.deal, changes) } : sheet);
+    if (Object.keys(changes).length === 0 && state.deletedAt === arrived.deletedAt) return;
+    set(fill({ ...state, now: update(state.now), past: state.past.map(update) }, { deletedAt: arrived.deletedAt }));
+  };
+
+  const updateDeal = (change: Partial<Deal>, field = Object.keys(change).join()) => {
+    const defaults = state.deal.defaults.filter((name) => !(name in change));
+    show(edit(state, { house: state.house ?? newId(), deal: { ...state.deal, ...change, defaults } }, field));
+  };
+
+  return {
+    person,
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    get: () => state,
+    first: () => first,
+
+    /** Runs once the page is on screen, and returns how to stop. */
+    start() {
+      const stop = onHouse(onArrival);
+      if (house) remember(house.id);
+      startSaving(person).then(() => {
+        if (house) {
+          sawHouse(house);
+          const known = latestHouse(house.id);
+          if (!known || known === house) return;
+          // This page was brought back from memory, and more was saved since it was made.
+          onArrival(known);
+          refreshHouse(house.id).catch(() => {});
+        } else if (asked && !state.house) {
+          const typed = unsavedChanges(asked);
+          if (typed) {
+            set(fill(firstStep({ house: asked, deal: withChanges(newDeal(), typed) })));
+            remember(asked);
+          } else {
+            remember(null);
+            set({ ...state, missing: fromAddress });
+          }
+        }
+      });
+      return stop;
+    },
+
+    /** Changes some fields and remembers how they were. */
+    updateDeal,
+    /** A cost on the Rehab estimator. Typing one there makes the list the rehab cost that counts. */
+    updateRehabItem: (item: string, cost: Num) =>
+      updateDeal({ rehabItems: { ...state.deal.rehabItems, [item]: cost }, rehabFrom: "list" }, `rehab-${item}`),
+    /** A blank page for another house. The last one stays saved in the list of houses, and Undo goes back to it. */
+    startOver: () => show(swap(state, { house: null, deal: newDeal() })),
+    /** The example is only saved once someone changes it. */
+    showExample: () => show(swap(state, { house: null, deal: exampleDeal() })),
+    /** Starts a new house from numbers typed somewhere else. */
+    openNew: (deal: Deal) => show(swap(state, { house: newId(), deal })),
+    undo: () => {
+      const back = stepBack(state);
+      if (back === state) return;
+      // Undoing the first thing typed empties the house, instead of leaving half of it in the list.
+      show({ ...back, now: { ...back.now, house: back.now.house ?? state.house } });
+    },
+  };
+}
+
+export type Store = ReturnType<typeof createStore>;
+export const StoreContext = createContext<Store | null>(null);
+
+export function useStore(): Store {
+  const store = useContext(StoreContext);
+  if (!store) throw new Error("This part of the page needs a house around it.");
+  return store;
 }
 
 /** Reads part of the shared state. `select` must return a value from the state itself, not a new object. */
 export function useApp<T>(select: (state: AppState) => T): T {
+  const store = useStore();
   return useSyncExternalStore(
-    subscribe,
-    () => select(currentState()),
-    () => select(firstState),
+    store.subscribe,
+    () => select(store.get()),
+    () => select(store.first()),
   );
 }
 
@@ -60,47 +165,4 @@ export function useApp<T>(select: (state: AppState) => T): T {
 export function useDeal(): { deal: Deal; numbers: Numbers } {
   const deal = useApp((app) => app.deal);
   return useMemo(() => ({ deal, numbers: dealNumbers(deal) }), [deal]);
-}
-
-// ---------------------------------------------------------------- changing the numbers
-
-function put(deal: Deal, change: Partial<AppState>): void {
-  set({ ...change, deal, problem: saveDeal(deal) });
-}
-
-/** Changes some fields and remembers how they were. */
-export function updateDeal(change: Partial<Deal>, field = Object.keys(change).join()): void {
-  const { deal, past } = currentState();
-  const now = Date.now();
-  const sameEdit = lastEdit.field === field && now - lastEdit.at < SAME_EDIT_MS;
-  lastEdit = { field, at: now };
-  const defaults = deal.defaults.filter((name) => !(name in change));
-  put({ ...deal, ...change, defaults }, { past: sameEdit ? past : [...past, deal].slice(-HISTORY_LIMIT) });
-}
-
-/** A cost on the Rehab estimator. Typing one there makes the list the rehab cost that counts. */
-export function updateRehabItem(item: string, cost: Num): void {
-  const { rehabItems } = currentState().deal;
-  updateDeal({ rehabItems: { ...rehabItems, [item]: cost }, rehabFrom: "list" }, `rehab-${item}`);
-}
-
-/** Swaps in a whole new set of numbers. Undo brings the old ones back. */
-export function replaceAll(deal: Deal): void {
-  const { deal: old, past, round } = currentState();
-  lastEdit = { field: "", at: 0 };
-  put(deal, { past: [...past, old].slice(-HISTORY_LIMIT), round: round + 1 });
-}
-export const startOver = () => replaceAll(newDeal());
-export const showExample = () => replaceAll(exampleDeal());
-
-export function undo(): void {
-  const { past, round } = currentState();
-  const previous = past.at(-1);
-  if (!previous) return;
-  lastEdit = { field: "", at: 0 };
-  put(previous, { past: past.slice(0, -1), round: round + 1 });
-}
-
-export function retrySave(): void {
-  put(currentState().deal, {});
 }

@@ -3,7 +3,7 @@
 import type { ComponentProps } from "react";
 import type { Deal, Numbers } from "@/lib/deal";
 import { isBlank } from "@/lib/saved-deal";
-import { showExample, startOver, undo, useApp, useDeal } from "@/lib/store";
+import { useApp, useDeal, useStore } from "@/lib/store";
 import { DownloadMenu, type Format } from "./download-menu";
 import { Frame, StepButtons } from "./frame";
 
@@ -18,6 +18,7 @@ async function download(format: Format, deal: Deal, numbers: Numbers) {
 export function Calculator(props: Omit<ComponentProps<typeof Frame>, "actions" | "rating">) {
   const canUndo = useApp((app) => app.past.length > 0);
   const { deal, numbers } = useDeal();
+  const { undo, showExample, startOver } = useStore();
   const blank = isBlank(deal);
   return (
     <Frame

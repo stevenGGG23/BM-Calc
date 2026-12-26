@@ -1,5 +1,45 @@
-import { expect, type Locator, type Page } from "@playwright/test";
+import { expect, test as base, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { calculators } from "../../src/config/calculators";
+
+import { addCompany, addPerson, codeFrom, must, password, site, unique, type TestPerson } from "../database/people";
+
+export { expect };
+
+/** Signs a browser in the way the sign-in form does. Each one counts as a different place, as real people are. */
+export async function signInAs(context: BrowserContext, { email, key }: Pick<TestPerson, "email" | "key">, secret = password) {
+  const headers = { Origin: "http://localhost:3100", "X-Forwarded-For": unique("place") };
+  const post = async (path: string, data: object) => {
+    const answer = await context.request.post(path, { headers, data });
+    if (!answer.ok()) throw new Error(`${path}: ${answer.status()} ${await answer.text()}`);
+  };
+  await post("/api/sign-in", { email, password: secret });
+  if (key) await post("/api/sign-in/code", { code: codeFrom(key) });
+}
+
+export interface Student extends TestPerson {
+  company: { id: string; name: string };
+}
+
+export async function addStudent(): Promise<Student> {
+  const company = await addCompany();
+  return { ...(await addPerson(company.id)), company };
+}
+
+/** Every test gets its own company and a student who is already signed in, so none can get in another's way. */
+export const test = base.extend<{ student: Student }>({
+  student: [
+    async ({ context }, use) => {
+      const student = await addStudent();
+      await signInAs(context, student);
+      await use(student);
+    },
+    { auto: true },
+  ],
+});
+
+/** What the database has for a company. */
+export const savedDeals = async (company: string) =>
+  (await must(site().from("houses").select("deal").eq("company_id", company).order("created_at"))).map(({ deal }) => deal as Record<string, unknown>);
 
 export const pages = calculators.map(({ path }) => path);
 

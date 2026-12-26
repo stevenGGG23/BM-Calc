@@ -4,11 +4,6 @@
   background: #fff;
 }
 
-/* Hidden only for people with saved numbers, for the moment it takes to load them. */
-html[data-saved] .is-waiting {
-  visibility: hidden;
-}
-
 /* ---------------------------------------------------------------- title band */
 
 .band {

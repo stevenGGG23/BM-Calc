@@ -110,7 +110,6 @@ export function Frame({
         {actions}
       </Band>
 
-      {/* The script in the layout hides this while a returning visitor's own numbers load. */}
       <div className={ready ? "columns" : "columns is-waiting"} inert={!ready}>
         <div className="stack">{children}</div>
         <section id="results" className="stack" aria-label="Results">

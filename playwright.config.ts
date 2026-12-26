@@ -1,4 +1,8 @@
+import { existsSync } from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
+
+// The tests make their own companies and people in the same database the site uses.
+if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 
 /** Runs against the production build, so run `npm run build` first. */
 const port = 3100;

@@ -1,16 +1,16 @@
 "use client";
 
 import { CalendarClock, Hammer, House, KeyRound, Landmark, Users, Wallet } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { outOfPocketExample, outOfPocketRates } from "@/config/defaults";
 import { calcOutOfPocket, positive, type OutOfPocketInput, type OutOfPocketResult } from "@/lib/calc";
 import type { Deal, Num } from "@/lib/deal";
 import { formatMoney, formatRate, plural } from "@/lib/format";
 import { newDeal } from "@/lib/saved-deal";
 import { edit, firstStep, stepBack, swap } from "@/lib/steps";
-import { replaceAll } from "@/lib/store";
+import { useStore } from "@/lib/store";
 import type { Table, TableRow } from "@/lib/tables";
+import { openCalculator } from "./calculator-link";
 import { Card } from "./card";
 import { NumberField, SelectField } from "./fields";
 import { Frame, StepButtons } from "./frame";
@@ -35,6 +35,25 @@ const blank: Typed = {
   ...outOfPocketRates,
 };
 const starting: Partial<Typed> = { ...outOfPocketRates, myShare: 0.5 };
+
+const draftKey = (person: string) => `out-of-pocket:${person}`;
+function readDraft(person: string): Typed | null {
+  try {
+    const saved = JSON.parse(localStorage.getItem(draftKey(person)) ?? "null");
+    if (!saved) return null;
+    const numbers = Object.keys(blank).map((name) => [name, typeof saved[name] === "number" ? saved[name] : null]);
+    return { ...Object.fromEntries(numbers), interestOn: saved.interestOn === "drawn" ? "drawn" : "full" } as Typed;
+  } catch {
+    return null;
+  }
+}
+function keepDraft(person: string, typed: Typed) {
+  try {
+    localStorage.setItem(draftKey(person), JSON.stringify(typed));
+  } catch {
+    // It still works until the page is closed.
+  }
+}
 
 function calculate({ interestOn, ...typed }: Typed): OutOfPocketResult {
   const numbers = Object.fromEntries(Object.entries(typed).map(([name, value]) => [name, value ?? 0]));
@@ -106,9 +125,20 @@ const asDeal = (typed: Typed, result: OutOfPocketResult): Deal => ({
 });
 
 export function OutOfPocketCalculator() {
-  const router = useRouter();
+  const { openNew, person } = useStore();
   const [steps, setSteps] = useState(() => firstStep(blank));
   const typed = steps.now;
+
+  // These are only a quick estimate, so they stay on this device until they are saved as a deal.
+  useEffect(() => {
+    const saved = readDraft(person);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the server cannot see what this browser kept
+    if (saved) setSteps(firstStep(saved));
+  }, [person]);
+  useEffect(() => {
+    if (typed !== blank) keepDraft(person, typed);
+  }, [person, typed]);
+
   const result = calculate(typed);
   const priced = positive(typed.purchasePrice) > 0;
   const isBlank = [typed.arv, typed.purchasePrice, typed.rehabCost].every((value) => value === null);
@@ -202,8 +232,8 @@ export function OutOfPocketCalculator() {
                 type="button"
                 className="button button-main"
                 onClick={() => {
-                  replaceAll(asDeal(typed, result));
-                  router.push("/");
+                  openNew(asDeal(typed, result));
+                  openCalculator("/");
                 }}
               >
                 Save as a deal

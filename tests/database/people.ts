@@ -7,8 +7,15 @@ import type { Database } from "../../src/lib/server/database.types";
 export type Db = SupabaseClient<Database>;
 
 const env = (name: string) => process.env[name] ?? "";
-const connect = (key: string): Db =>
-  createClient<Database>(env("SUPABASE_URL"), key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+
+// Tests make and delete people, so they must never reach a real project.
+export function onlyLocal() {
+  if (!["127.0.0.1", "localhost"].includes(new URL(env("SUPABASE_URL")).hostname)) throw new Error("Tests only run on the database on this computer. Run: npm run use-local-database");
+}
+function connect(key: string): Db {
+  onlyLocal();
+  return createClient<Database>(env("SUPABASE_URL"), key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+}
 
 /** The site's secret key. Tests use it only to set things up and to look at what is really there. */
 export const site = () => connect(env("SUPABASE_SECRET_KEY"));
@@ -23,10 +30,12 @@ export function sql(query: string): string {
 export const password = "quiet-harbor-52";
 export const unique = (what: string) => `${what}-${randomUUID().slice(0, 8)}`;
 
-export async function must<T>(call: PromiseLike<{ data: T; error: { message: string } | null }>): Promise<NonNullable<T>> {
+type Answer = { data: unknown; error: { message: string } | null };
+
+export async function must<R extends Answer>(call: PromiseLike<R>): Promise<NonNullable<Extract<R, { error: null }>["data"]>> {
   const { data, error } = await call;
   if (error) throw new Error(error.message);
-  return data as NonNullable<T>;
+  return data as NonNullable<Extract<R, { error: null }>["data"]>;
 }
 
 export async function addCompany(name = unique("Company")) {

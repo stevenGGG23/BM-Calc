@@ -11,6 +11,10 @@
     "test": "vitest run",
     "test:database": "vitest run --config vitest.database.config.mts",
     "test:browser": "playwright test",
+    "use-local-database": "node scripts/use-local-database.mjs",
+    "first-admin": "node scripts/first-admin.mjs",
+    "check-setup": "node scripts/check-setup.mjs",
+    "fake-data": "node scripts/fake-data.mjs",
     "images": "node scripts/make-images.mjs"
   },
   "dependencies": {

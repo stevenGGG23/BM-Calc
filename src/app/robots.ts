@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
-import { siteUrl } from "@/config/site-url";
 
 export default function robots(): MetadataRoute.Robots {
-  return { rules: { userAgent: "*", allow: "/" }, sitemap: new URL("/sitemap.xml", siteUrl).href };
+  // Link previews may read the sign-in page. Search engines are told on the page itself not to list it.
+  return { rules: { userAgent: "*", allow: "/" } };
 }

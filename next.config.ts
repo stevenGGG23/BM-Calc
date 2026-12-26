@@ -25,8 +25,6 @@ const nextConfig: NextConfig = {
   // The badge covers the results bar on a phone. Errors still show without it.
   devIndicators: false,
 
-  env: { SITE_VERSION: Date.now().toString(36) },
-
   turbopack: {
     // jsPDF loads these only to print web pages and drawings, which the report does not do.
     resolveAlias: { canvg: "./src/lib/not-used.ts", dompurify: "./src/lib/not-used.ts", html2canvas: "./src/lib/not-used.ts" },
@@ -46,7 +44,7 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        // Browsers must always ask for this one, so a new version of the site is found right away.
+        // Browsers must always ask for this one. It clears out the copy of the site they used to keep.
         source: "/sw.js",
         headers: [{ key: "Cache-Control", value: "no-cache" }],
       },

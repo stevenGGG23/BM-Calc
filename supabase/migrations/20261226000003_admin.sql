@@ -424,7 +424,7 @@ begin
   delete from auth.users u where u.created_at < now() - interval '1 day' and not exists (select from public.people p where p.id = u.id);
   get diagnostics logins = row_count;
   delete from private.sign_in_tries where tried_at < now() - interval '15 minutes';
-  update private.settings set last_cleanup = now();
+  update private.settings set last_cleanup = now() where only_row;
   return jsonb_build_object('houses', houses, 'logins', logins);
 end
 $$;
