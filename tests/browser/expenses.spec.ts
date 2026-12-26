@@ -342,36 +342,52 @@ test("150 bills stay quick and tidy", async ({ page, student }) => {
   await expect(summary(page)).toBeInViewport();
 });
 
-test("every part of the page fits every screen and can be used by everyone", async ({ page, student }, { project }) => {
-  test.slow();
-  const house = await specHouse(student.db, "1234 The Longest Street Name in Middle Tennessee, Murfreesboro, TN 37128");
-  await save(student.db, house, 99_999_999_99, { vendorName: "The Very Long Name of a Heating, Cooling and Plumbing Company of Middle Tennessee", description: "A long description that goes on ".repeat(8), note: "A note" });
-  await openExpenses(page, house);
-  const look = async (note: string) => {
+test.describe("fits every screen and can be used by everyone", () => {
+  /** A house with everything as long and as large as it gets. */
+  const fullHouse = async (page: Page, db: Db) => {
+    const house = await specHouse(db, "1234 The Longest Street Name in Middle Tennessee, Murfreesboro, TN 37128");
+    await save(db, house, 99_999_999_99, { vendorName: "The Very Long Name of a Heating, Cooling and Plumbing Company of Middle Tennessee", description: "A long description that goes on ".repeat(8), note: "A note" });
+    await openExpenses(page, house);
+  };
+  const look = async (page: Page, device: string, note: string) => {
     await page.evaluate(() => scrollTo(0, 0));
     await expectAccessible(page);
-    if (project.name !== "android") await expectGoodLayout(page, [[320, 568], [390, 844], [768, 1024], [1280, 800]], note);
+    // The laptop project covers the same browser engine.
+    if (device !== "android") await expectGoodLayout(page, [[320, 568], [390, 844], [768, 1024], [1280, 800]], note);
   };
-  await look("bills");
-  await button(page, "Filters").click();
-  await field(page, "Dates paid").selectOption({ label: "Pick dates" });
-  await page.locator(".menu > summary").first().click();
-  await look("filters");
-  await button(page, "Add a bill").click();
-  await page.getByLabel("Percent now, rest when done").check();
-  await look("new bill");
-  await button(page, "Close").click();
-  await button(page, "Edit Ace Roofing").click();
-  await look("edit");
-  await button(page, "Close").click();
-  for (const [tab, edit] of [["Draws", "Edit draw 1"], ["Categories", "Edit Plumbing"], ["Stores and subs", "Edit Home Depot"]]) {
-    await button(page, tab).click();
-    await look(tab);
-    await button(page, edit).click();
-    await look(edit);
+
+  test("the bills, filters and menus", async ({ page, student }, { project }) => {
+    test.slow();
+    await fullHouse(page, student.db);
+    await look(page, project.name, "bills");
+    await button(page, "Filters").click();
+    await field(page, "Dates paid").selectOption({ label: "Pick dates" });
+    await page.locator(".menu > summary").first().click();
+    await look(page, project.name, "filters");
+    await page.goto("/houses");
+    await page.getByRole("link", { name: /^Expenses of 1234 The Longest/ }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Expenses");
+  });
+
+  test("the form", async ({ page, student }, { project }) => {
+    test.slow();
+    await fullHouse(page, student.db);
+    await button(page, "Add a bill").click();
+    await page.getByLabel("Percent now, rest when done").check();
+    await look(page, project.name, "new bill");
     await button(page, "Close").click();
+    await button(page, "Edit Ace Roofing").click();
+    await look(page, project.name, "edit");
+  });
+
+  for (const [tab, edit] of [["Draws", "Edit draw 1"], ["Categories", "Edit Plumbing"], ["Stores and subs", "Edit Home Depot"]]) {
+    test(tab, async ({ page, student }, { project }) => {
+      test.slow();
+      await fullHouse(page, student.db);
+      await button(page, tab).click();
+      await look(page, project.name, tab);
+      await button(page, edit).click();
+      await look(page, project.name, edit);
+    });
   }
-  await page.goto("/houses");
-  await page.getByRole("link", { name: /^Expenses of 1234 The Longest/ }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Expenses");
 });
