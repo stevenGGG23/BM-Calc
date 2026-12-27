@@ -5,7 +5,18 @@ import ExcelJS from "exceljs";
 import type { ContactBook } from "@/lib/contacts";
 import { must, newHouse, site, type Db } from "../database/people";
 import { expect, field, open, test, tryExample } from "./helpers";
-import { expectAccessible, expectGoodLayout } from "./look";
+import * as look from "./look";
+
+// Both look from the top of the page: further down, things pass under the header on purpose.
+const toTop = (page: Page) => page.evaluate(() => scrollTo(0, 0));
+const expectAccessible = async (page: Page) => {
+  await toTop(page);
+  await look.expectAccessible(page);
+};
+const expectGoodLayout = async (page: Page, ...how: [sizes?: [number, number][], note?: string]) => {
+  await toTop(page);
+  await look.expectGoodLayout(page, ...how);
+};
 
 const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name, exact: typeof name === "string" });
 const progress = (page: Page) => page.getByRole("region", { name: "Progress" });
@@ -243,8 +254,6 @@ test("long names, many subs and large amounts fit every screen", async ({ page, 
   await must(student.db.from("stages").update({ name: long.slice(0, 80), note: long, done_on: "2026-10-10" }).eq("house_id", id).eq("name", "Demo").select("id"));
   await openContacts(page);
   await button(page, /^1 bill of/).first().click();
-  // From the top: further down, rows pass under the header on purpose.
-  await page.evaluate(() => scrollTo(0, 0));
   await expectGoodLayout(page, undefined, "subs");
   await button(page, `Edit ${long}`).click();
   await expectGoodLayout(page, [[320, 568], [390, 844], [768, 1024], [1280, 800]], "sub form");
