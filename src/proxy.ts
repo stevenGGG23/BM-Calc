@@ -40,6 +40,6 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Everything except files that are the same for everyone: scripts, styles, icons and the logo.
-  matcher: ["/((?!_next/static/|_next/image|logo/|icons/|favicon.ico|icon.svg|apple-icon.png|sw.js).*)"],
+  // Everything except files that are the same for everyone: scripts, styles, icons, the logo and the photo of the sign-in page.
+  matcher: ["/((?!_next/static/|_next/image|logo/|icons/|photos/|favicon.ico|icon.svg|apple-icon.png|sw.js).*)"],
 };
