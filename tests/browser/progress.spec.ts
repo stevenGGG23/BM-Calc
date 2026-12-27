@@ -243,6 +243,8 @@ test("long names, many subs and large amounts fit every screen", async ({ page, 
   await must(student.db.from("stages").update({ name: long.slice(0, 80), note: long, done_on: "2026-10-10" }).eq("house_id", id).eq("name", "Demo").select("id"));
   await openContacts(page);
   await button(page, /^1 bill of/).first().click();
+  // From the top: further down, rows pass under the header on purpose.
+  await page.evaluate(() => scrollTo(0, 0));
   await expectGoodLayout(page, undefined, "subs");
   await button(page, `Edit ${long}`).click();
   await expectGoodLayout(page, [[320, 568], [390, 844], [768, 1024], [1280, 800]], "sub form");
