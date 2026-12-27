@@ -53,6 +53,8 @@ test.describe("signing in", () => {
 
   test("a wrong password and an unknown email get the same answer", async ({ page, student }) => {
     await page.goto("/sign-in");
+    // The photo is there before anyone signs in.
+    await expect.poll(() => page.locator(".sign-in-photo img").evaluate((photo: HTMLImageElement) => photo.complete && photo.naturalWidth)).toBe(771);
     await page.getByText("Forgot password?").click();
     await expect(page.getByText("Contact your admin. They can give you a new temporary password.")).toBeVisible();
     const words: string[] = [];

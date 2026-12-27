@@ -1,5 +1,6 @@
 "use client";
 
+import { brand } from "@/config/brand";
 import { SHORTEST_PASSWORD, type Step } from "@/lib/person";
 import { Form, PasswordField, TextField, useSend } from "./form";
 
@@ -43,16 +44,26 @@ export function SignIn({ step, next, ended, name }: { step: Exclude<Step, "ready
   const Current = forms[step];
   return (
     <div className="shell sign-in">
-      <h1>{titles[step]}</h1>
-      {ended && step === "sign-in" && <p className="note">You were signed out. Sign in again to continue.</p>}
-      {name && <p>Signed in as {name}.</p>}
-      {/* The sign-in page works out what is left to do. When nothing is, it sends them on. */}
-      <Current onDone={() => go(`/sign-in?next=${encodeURIComponent(next)}`)} />
-      {step !== "sign-in" && (
-        <button type="button" className="link-button" onClick={() => void fetch("/api/sign-out", { method: "POST" }).finally(() => go("/sign-in"))}>
-          Use a different account
-        </button>
-      )}
+      <div className="sign-in-photo">
+        {/* eslint-disable-next-line @next/next/no-img-element -- one small photo, already in the right size */}
+        <img src="/photos/house.webp" alt="" width={771} height={543} fetchPriority="high" />
+        <p>
+          <strong>{brand.name}</strong>
+          House flip calculators and expenses, all in one place
+        </p>
+      </div>
+      <div className="sign-in-form">
+        <h1>{titles[step]}</h1>
+        {ended && step === "sign-in" && <p className="note">You were signed out. Sign in again to continue.</p>}
+        {name && <p>Signed in as {name}.</p>}
+        {/* The sign-in page works out what is left to do. When nothing is, it sends them on. */}
+        <Current onDone={() => go(`/sign-in?next=${encodeURIComponent(next)}`)} />
+        {step !== "sign-in" && (
+          <button type="button" className="link-button" onClick={() => void fetch("/api/sign-out", { method: "POST" }).finally(() => go("/sign-in"))}>
+            Use a different account
+          </button>
+        )}
+      </div>
     </div>
   );
 }
