@@ -598,13 +598,13 @@
     clip-path: inset(50%);
   }
 
-  .card-download .fmt-pick {
+  .downloads .fmt-pick {
     display: flex;
     gap: 8px;
   }
 
-  .card-download .button {
-    flex: 1;
+  .downloads .button {
+    flex: 1 1 auto;
   }
 
   /* One quiet line for each sub. Edit and Delete come with the bills. */
@@ -672,5 +672,60 @@
 
   .stages .stage-date {
     width: 128px;
+  }
+}
+
+/* ---------------------------------------------------------------- one quiet line under the bills */
+
+.downloads {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.downloads h2,
+.downloads [role="status"] {
+  flex: 1 1 100%;
+}
+
+.downloads h2 {
+  font-size: 1rem;
+}
+
+.downloads [role="status"]:empty {
+  display: none;
+}
+
+.downloads .fmt-pick {
+  flex: 1 1 100%;
+}
+
+/* ---------------------------------------------------------------- the header stays whole on a computer */
+
+:root {
+  /* How much of the top the header covers while the page moves under it. */
+  --pinned: 0px;
+}
+
+@media (min-width: 1000px) and (min-height: 640px) {
+  :root {
+    --pinned: 67px;
+    scroll-padding-top: 84px;
+  }
+
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+
+  .site-header .wrap {
+    min-height: 64px;
+  }
+
+  #results > .answer {
+    top: calc(var(--pinned) + 14px);
   }
 }

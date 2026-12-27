@@ -22,7 +22,7 @@
 
 .summary {
   position: sticky;
-  top: 0;
+  top: var(--pinned);
   z-index: 5;
   display: grid;
   gap: 8px;
@@ -577,11 +577,20 @@ li.bill .menu-items {
   position: relative;
   --cell-line: 1px solid var(--line);
   container-type: inline-size;
-  max-height: max(320px, calc(100dvh - 130px));
-  margin-inline: calc(-1 * var(--gutter));
+  max-height: max(320px, calc(100dvh - var(--pinned) - 120px));
   overflow: auto;
   overscroll-behavior-x: contain;
-  border-block: var(--cell-line);
+  border: var(--cell-line);
+  border-radius: 6px;
+}
+
+/* The box has a line around it already. */
+.sheet tr > :last-child {
+  border-right: 0;
+}
+
+.sheet table > :last-child > tr:last-child > * {
+  border-bottom: 0;
 }
 
 .sheet table {
@@ -629,7 +638,7 @@ li.bill .menu-items {
 }
 
 .sheet .w-draw {
-  width: 142px;
+  width: 104px;
 }
 
 .sheet .w-note {

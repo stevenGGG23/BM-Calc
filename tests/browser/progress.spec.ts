@@ -5,7 +5,18 @@ import ExcelJS from "exceljs";
 import type { ContactBook } from "@/lib/contacts";
 import { must, newHouse, site, type Db } from "../database/people";
 import { expect, field, open, test, tryExample } from "./helpers";
-import { expectAccessible, expectGoodLayout } from "./look";
+import * as look from "./look";
+
+// Both look from the top of the page: further down, things pass under the header on purpose.
+const toTop = (page: Page) => page.evaluate(() => scrollTo(0, 0));
+const expectAccessible = async (page: Page) => {
+  await toTop(page);
+  await look.expectAccessible(page);
+};
+const expectGoodLayout = async (page: Page, ...how: [sizes?: [number, number][], note?: string]) => {
+  await toTop(page);
+  await look.expectGoodLayout(page, ...how);
+};
 
 const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name, exact: typeof name === "string" });
 const progress = (page: Page) => page.getByRole("region", { name: "Progress" });

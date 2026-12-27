@@ -405,21 +405,23 @@ export function ExpenseTracker({ person, first, stages, rehab }: { person: strin
                       </div>
                     </div>
                   )}
-                  {book.bills.length > 0 && (
-                    <section className="card" aria-label="Download options">
-                      <h2>Downloads</h2>
-                      {view === "cards" && <div className="card-download">{menu}</div>}
-                      <p className="help">
-                        <span className="only-wide">PDF, Excel and CSV are at the top of the page. </span>Every file has the bills shown here, so a filter such as a tax year or a draw counts there too.
-                      </p>
-                      <label className="check">
-                        <input type="checkbox" checked={withReceipts} onChange={(event) => setWithReceipts(event.target.checked)} />
-                        <span>Add the receipts at the end of the PDF</span>
-                      </label>
-                      <button type="button" className="button" disabled={receipts === 0 || zipState.endsWith("\u2026")} onClick={downloadZip}>
-                        <Archive aria-hidden size={18} />
-                        {receipts === 0 ? "No receipts to download" : `Download ${plural(receipts, "receipt")} as a zip`}
-                      </button>
+                  {/* PDF, Excel and CSV are in the bar at the top on a computer. */}
+                  {book.bills.length > 0 && (receipts > 0 || view === "cards") && (
+                    <section className="downloads" aria-label="Download options">
+                      {view === "cards" && <h2>Downloads</h2>}
+                      {view === "cards" && menu}
+                      {receipts > 0 && (
+                        <>
+                          <label className="check">
+                            <input type="checkbox" checked={withReceipts} onChange={(event) => setWithReceipts(event.target.checked)} />
+                            <span>Add the receipts at the end of the PDF</span>
+                          </label>
+                          <button type="button" className="button" disabled={zipState.endsWith("\u2026")} onClick={downloadZip}>
+                            <Archive aria-hidden size={18} />
+                            Download {plural(receipts, "receipt")} as a zip
+                          </button>
+                        </>
+                      )}
                       <p role="status">{zipState}</p>
                     </section>
                   )}
