@@ -408,6 +408,18 @@ test("150 bills stay quick and tidy", async ({ page, student }) => {
   // The totals stay in view all the way down.
   await page.locator(".bill").nth(100).scrollIntoViewIfNeeded();
   await expect(summary(page)).toBeInViewport();
+  if (isTable(page)) {
+    // The header stays whole however far the page is moved, and the totals stand right under it.
+    for (const top of [30, 200]) {
+      await page.evaluate((to) => scrollTo(0, to), top);
+      const [header, totals] = [await page.locator(".site-header").boundingBox(), await summary(page).boundingBox()];
+      expect(header!.y, `header after ${top}px`).toBe(0);
+      expect(totals!.y, `totals after ${top}px`).toBeGreaterThanOrEqual(header!.height - 1);
+    }
+    // The table starts and ends in line with what is above it.
+    const [table, find] = [await page.locator(".sheet").boundingBox(), await page.locator(".category-tabs").boundingBox()];
+    expect(Math.abs(table!.x - find!.x)).toBeLessThanOrEqual(1);
+  }
 });
 
 test.describe("fits every screen and can be used by everyone", () => {
