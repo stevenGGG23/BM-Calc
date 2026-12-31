@@ -1175,13 +1175,50 @@ html:has(.results-bar) {
   cursor: pointer;
 }
 
-.checkbox-label input[type="checkbox"] {
-  flex: none;
-  width: 20px;
-  height: 20px;
+/* The real box covers its whole label, so it is easy to tap and still works from the keyboard. */
+.checkbox-label,
+.checklist-option {
+  position: relative;
+}
+
+.checkbox-label input,
+.checklist-option input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   margin: 0;
+  font-size: 1rem;
+  opacity: 0;
   cursor: pointer;
-  accent-color: var(--navy);
+}
+
+.checkbox-label::before {
+  content: "";
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid var(--field-border);
+  border-radius: 6px;
+  background: #fff;
+}
+
+.checkbox-label:has(input:checked)::before {
+  content: "\2713";
+  display: grid;
+  place-items: center;
+  background: var(--navy);
+  border-color: var(--navy);
+  color: #fff;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.checkbox-label:has(input:focus-visible),
+.checklist-option:has(input:focus-visible) {
+  outline: 3px solid var(--navy);
+  outline-offset: 2px;
+  border-radius: 10px;
 }
 
 /* ---------------------------------------------------------------- checklist */
@@ -1213,28 +1250,20 @@ html:has(.results-bar) {
 
 .checklist-options {
   display: flex;
-  gap: 4px;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .checklist-option {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
+  min-height: 48px;
   padding: 6px 12px;
   border: 1.5px solid var(--field-border);
   border-radius: var(--pill);
   font-size: 1rem;
   font-weight: 600;
   cursor: pointer;
-}
-
-.checklist-option input {
-  position: absolute;
-  opacity: 0;
-  visibility: hidden;
-  width: 0;
-  height: 0;
-  pointer-events: none;
 }
 
 .checklist-option-good:has(input:checked) {

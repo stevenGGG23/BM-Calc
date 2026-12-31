@@ -2,8 +2,9 @@
 
 import { CalendarDays, CreditCard, HandCoins, Handshake, House, Target } from "lucide-react";
 import type { ReactNode } from "react";
+import type { TermId } from "@/config/terms";
 import { positive } from "@/lib/calc";
-import { extraLoanBasis, targetText, type Deal, type LoanBasis, type Num, type Numbers } from "@/lib/deal";
+import { extraLoanBasis, targetText, type Deal, type LoanBasis, type Num, type NumberKey, type Numbers } from "@/lib/deal";
 import { formatMoney, formatPercent, formatRate } from "@/lib/format";
 import { useApp, useStore } from "@/lib/store";
 import { Card } from "./card";
@@ -11,26 +12,29 @@ import { CalculatorLink } from "./calculator-link";
 import { DealNumber, DealSelect, DealText, NumberField } from "./fields";
 import { OPEN_TOOLS_EVENT } from "./tools-panel";
 
-/** Warns when a small-percent field (points, title, etc.) looks like it was typed as a decimal. */
-function SmallPctWarning({ value, onFix }: { value: Num; onFix: () => void }) {
-  if (!(positive(value) > 0 && positive(value) < 0.0025)) return null;
-  return (
-    <p className="help span-all" style={{ color: "var(--okay)" }}>
-      This looks like it may be in decimal form. Did you mean {formatRate(positive(value) * 100)}?{" "}
-      <button type="button" className="link-button" onClick={onFix}>Fix it</button>
-    </p>
-  );
-}
+/** Points, closing costs and fees are often a small part of a percent. The other percents never are. */
+const SMALL = 0.0025;
+const USUAL = 0.01;
 
-/** Warns when a lender-pays percent field is below 50%, which is unusual. */
-function LenderPctWarning({ value, onFix }: { value: Num; onFix: () => void }) {
-  if (!(positive(value) > 0 && positive(value) < 0.5)) return null;
-  return (
-    <p className="help span-all" style={{ color: "var(--okay)" }}>
-      Lenders usually pay 70 to 100 percent. Is {formatRate(positive(value))} right?{" "}
-      <button type="button" className="link-button" onClick={onFix}>Fix it</button>
-    </p>
+/**
+ * A percent field that asks about a likely typing mistake, such as 0.02 for 2 percent. It never changes a number
+ * by itself. A lender's percent below half is most likely the buyer's own share.
+ */
+function PercentField({ name, label, term, help, under = USUAL, lender }: { name: NumberKey; label: string; term?: TermId; help?: ReactNode; under?: number; lender?: boolean }) {
+  const value = useApp((app) => app.deal[name]) ?? 0;
+  const { updateDeal } = useStore();
+  const tiny = value > 0 && value < under;
+  const flipped = !tiny && Boolean(lender) && value > 0 && value < 0.5;
+  const better = Number((tiny ? value * 100 : 1 - value).toPrecision(12));
+  const warning = (tiny || flipped) && (
+    <>
+      {tiny ? `This is ${formatRate(value)}. Did you mean ${formatRate(better)}?` : `This is the lender's part. If you pay ${formatRate(value)}, type ${formatRate(better)}.`}{" "}
+      <button type="button" className="link-button" onClick={() => updateDeal({ [name]: better })}>
+        Use {formatRate(better)}
+      </button>
+    </>
   );
+  return <DealNumber name={name} label={label} term={term} kind="percent" help={warning || help} />;
 }
 
 /** The groups of fields. More than one calculator uses most of them, always with the same numbers. */
@@ -53,7 +57,9 @@ function RehabCost({ deal, numbers: { rehab, result } }: Props) {
   const round = useApp((app) => app.round);
   const { updateDeal } = useStore();
   const fromList = deal.rehabFrom === "list";
-  const each = deal.sqft && result.rehab > 0 ? ` ${formatMoney(result.rehab / deal.sqft)} per square foot.` : "";
+  // Before the cushion, because that is how a contractor's price per square foot is quoted.
+  const work = fromList ? rehab.beforeCushion : positive(deal.rehabCost);
+  const each = deal.sqft && work > 0 ? ` ${formatMoney(work / deal.sqft)} per square foot.` : "";
   return (
     <>
       <NumberField
@@ -193,9 +199,9 @@ function LoanAmount({ deal, numbers: { result } }: Props) {
 
 export function LoanCard({ deal, numbers }: Props) {
   const { loanBasis } = deal;
-  const { updateDeal } = useStore();
   const extensionApplies = deal.loanLength !== null && positive(deal.months) > positive(deal.loanLength) && positive(deal.extensionFeePct) > 0;
   const extraPercent = percentOf[extraLoanBasis(loanBasis)];
+  // It only changes the numbers when interest is charged on money drawn, so that is when it is in plain sight.
   const rehabMonths = <DealNumber name="rehabMonths" label="How long the rehab takes" term="rehabMonths" unit="months" />;
   return (
     <Card title="Loan terms" icon={CreditCard}>
@@ -211,10 +217,8 @@ export function LoanCard({ deal, numbers }: Props) {
           <>
             {loanBasis === "purchaseAndRehab" ? (
               <>
-                <DealNumber name="purchaseLoanPct" label="Lender pays, percent of price" kind="percent" help={youPay(deal.purchaseLoanPct)} />
-                <LenderPctWarning value={deal.purchaseLoanPct} onFix={() => updateDeal({ purchaseLoanPct: positive(deal.purchaseLoanPct) * 100 })} />
-                <DealNumber name="rehabLoanPct" label="Lender pays, percent of rehab" kind="percent" help={youPay(deal.rehabLoanPct)} />
-                <LenderPctWarning value={deal.rehabLoanPct} onFix={() => updateDeal({ rehabLoanPct: positive(deal.rehabLoanPct) * 100 })} />
+                <PercentField name="purchaseLoanPct" label="Lender pays, percent of price" lender help={youPay(deal.purchaseLoanPct)} />
+                <PercentField name="rehabLoanPct" label="Lender pays, percent of rehab" lender help={youPay(deal.rehabLoanPct)} />
               </>
             ) : loanBasis === "amount" ? (
               <DealNumber name="loanAmount" label="Loan amount" kind="money" />
@@ -224,17 +228,13 @@ export function LoanCard({ deal, numbers }: Props) {
                 <DealNumber name="approvedRehabLoan" label="Lender approved, for the rehab" kind="money" />
               </>
             ) : (
-              <>
-                <DealNumber name="loanPct" label={percentOf[loanBasis as keyof typeof percentOf] ?? "Percent"} kind="percent" />
-                <LenderPctWarning value={deal.loanPct} onFix={() => updateDeal({ loanPct: positive(deal.loanPct) * 100 })} />
-              </>
+              <PercentField name="loanPct" label={percentOf[loanBasis as keyof typeof percentOf] ?? "Percent"} />
             )}
             {loanBasis !== "approved" && (
-              <DealNumber name="maxPctOfArv" label="Max loan, percent of ARV" term="arvLimit" kind="percent" />
+              <PercentField name="maxPctOfArv" label="Max loan, percent of ARV" term="arvLimit" />
             )}
-            <DealNumber name="pointsPct" label="Points" term="points" kind="percent" />
-            <SmallPctWarning value={deal.pointsPct} onFix={() => updateDeal({ pointsPct: positive(deal.pointsPct) * 100 })} />
-            <DealNumber name="annualRate" label="Interest rate, per year" term="interestRate" kind="percent" />
+            <PercentField name="pointsPct" label="Points" term="points" under={SMALL} />
+            <PercentField name="annualRate" label="Interest rate, per year" term="interestRate" />
             <DealSelect
               name="interestOn"
               label="Interest is charged on"
@@ -245,11 +245,15 @@ export function LoanCard({ deal, numbers }: Props) {
               ]}
             />
             {deal.interestOn === "drawn" && rehabMonths}
-            <DealNumber name="draws" label="Number of rehab draws" term="draws" />
+            <DealNumber
+              name="draws"
+              label="Number of rehab draws"
+              term="draws"
+              help={deal.interestOn === "drawn" && positive(deal.draws) < 1 ? "Add the number of draws. Until then, interest is on the full loan." : undefined}
+            />
             <DealNumber name="feePerDraw" label="Fee for each draw" term="drawFee" kind="money" />
             <DealNumber name="loanLength" label="Loan length" unit="months" />
-            <DealNumber name="extensionFeePct" label="Extension fee, percent of the loan" kind="percent" />
-            <SmallPctWarning value={deal.extensionFeePct} onFix={() => updateDeal({ extensionFeePct: positive(deal.extensionFeePct) * 100 })} />
+            <PercentField name="extensionFeePct" label="Extension fee, percent of the loan" under={SMALL} />
             {extensionApplies && (() => {
               const extraMonths = (deal.months ?? 0) - (deal.loanLength ?? 0);
               return (
@@ -312,14 +316,11 @@ export function HoldingCard({ deal }: { deal: Deal }) {
 }
 
 export function BuyingCard() {
-  const deal = useApp((app) => app.deal);
-  const { updateDeal } = useStore();
   return (
     <Card title="Buying costs" icon={HandCoins} term="buyingCosts">
       <div className="fields fields-three">
         <DealNumber name="titleFixed" label="Title, set fee" term="title" kind="money" />
-        <DealNumber name="titlePct" label="Title and closing, percent" kind="percent" />
-        <SmallPctWarning value={deal.titlePct} onFix={() => updateDeal({ titlePct: positive(deal.titlePct) * 100 })} />
+        <PercentField name="titlePct" label="Title and closing, percent" under={SMALL} />
         <DealSelect
           name="titleBase"
           label="Percent is of the"
@@ -338,16 +339,12 @@ export function BuyingCard() {
 }
 
 export function SellingCard() {
-  const deal = useApp((app) => app.deal);
-  const { updateDeal } = useStore();
   return (
     <Card title="Selling costs" icon={Handshake} term="sellingCosts">
       <div className="fields fields-three">
-        <DealNumber name="agentPct" label="Agent fees" term="agentFees" kind="percent" />
-        <DealNumber name="concessionPct" label="Concessions" term="concessions" kind="percent" />
-        <SmallPctWarning value={deal.concessionPct} onFix={() => updateDeal({ concessionPct: positive(deal.concessionPct) * 100 })} />
-        <DealNumber name="transferPct" label="Transfer fees" term="transfer" kind="percent" />
-        <SmallPctWarning value={deal.transferPct} onFix={() => updateDeal({ transferPct: positive(deal.transferPct) * 100 })} />
+        <PercentField name="agentPct" label="Agent fees" term="agentFees" />
+        <PercentField name="concessionPct" label="Concessions" term="concessions" under={SMALL} />
+        <PercentField name="transferPct" label="Transfer fees" term="transfer" under={SMALL} />
         <DealNumber name="staging" label="Staging" term="staging" kind="money" help="Usually $3,000 to $4,000" />
         <DealNumber name="marketing" label="Marketing" kind="money" />
         <DealNumber name="warranty" label="Home warranty" term="warranty" kind="money" />
@@ -379,11 +376,10 @@ export function MaxOfferCard({ deal, numbers: { result, target, maxOffer, atMaxO
         {deal.targetKind === "profit" ? (
           <DealNumber name="targetProfit" label="Target profit" kind="money" />
         ) : (
-          <DealNumber
+          <PercentField
             name="targetReturn"
             label={deal.targetKind === "salePrice" ? "Percent of the sale price" : "Target return"}
-            term="returnOnCost"
-            kind="percent"
+            term={deal.targetKind === "salePrice" ? "target" : "returnOnCost"}
             help={deal.targetKind === "salePrice" ? "Your profit must be this percent of the sale price." : undefined}
           />
         )}

@@ -88,6 +88,7 @@ GitHub runs all of these on every push. See `.github/workflows/ci.yml`.
 | What counts as green, orange or red | `src/lib/rating.ts`, and `ringMeaning` in `src/config/terms.ts` |
 | Storage limits and the 70 percent warning | `src/config/plans.ts` |
 | The links in the Tools panel | `src/config/links.ts` |
+| The "Before you offer" checklist | `src/config/checklist.ts` |
 | The sq ft rehab rates | `src/config/rehab-rates.ts` |
 | Logo | Replace the files in `public/logo`, keep their names, then run `npm run images` to remake the browser icons and link preview. If the new logo is wider or narrower, change its width in `src/config/brand.ts` too |
 

@@ -1,3 +1,4 @@
+import { checklist } from "@/config/checklist";
 import type { TermId } from "@/config/terms";
 import { calcFlip, positive, type FlipResult } from "./calc";
 import { extraLoanBasis, targetText, type Deal, type Numbers } from "./deal";
@@ -476,6 +477,13 @@ export function workingTable(deal: Deal, { input, result, target, maxOffer, reha
 }
 
 /** Every stage of the job, with the day it was done. */
+/** The "Before you offer" checklist, or null when nobody has filled in any of it. */
+export function checklistTable(deal: Deal): Table | null {
+  if (checklist.every(({ field }) => deal[field] === "")) return null;
+  const words = { "": "Not checked", good: "Good", problem: "Problem" };
+  return { title: "Before you offer", rows: checklist.map(({ field, label }) => ({ label, values: [words[deal[field]]] })) };
+}
+
 export function progressTable(stages: Stage[]): Table {
   return {
     title: "Progress",

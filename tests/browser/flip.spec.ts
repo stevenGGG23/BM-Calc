@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
-import { answer, example, expect, field, open, switchTo, test, tryExample } from "./helpers";
+import { answer, example, expect, field, open, openEverything, switchTo, test, tryExample } from "./helpers";
+import { expectAccessible } from "./look";
 
 async function downloadPdf(page: Page) {
   // The select defaults to PDF; click the Download button
@@ -238,38 +239,92 @@ test("the tools panel opens, shows links, and closes", async ({ page }) => {
   await expect(page.getByRole("dialog")).toBeHidden();
 });
 
-test("all four tabs carry the same house numbers", async ({ page }) => {
+test("the tools panel takes the focus, keeps it, and gives it back", async ({ page }) => {
   await open(page);
-  await tryExample(page);
-  const arv = await field(page, "After repair value (ARV)").inputValue();
-  for (const tab of [/Flip/, /Rehab/, /Cash/, /Out/]) {
-    await switchTo(page, tab);
-    await expect(field(page, "After repair value (ARV)")).toHaveValue(arv);
-  }
+  const button = page.getByRole("button", { name: "Tools", exact: true });
+  await expect(button).not.toBeFocused();
+  await button.click();
+  await expect(page.getByRole("button", { name: "Close tools panel" })).toBeFocused();
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "Close tools panel" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(button).toBeFocused();
+  await page.getByRole("button", { name: "How to find the ARV" }).click();
+  await expect(page.getByRole("dialog").getByText(/Start within half a mile/)).toBeVisible();
 });
 
-test("approved loan shows on the flip and cash tabs", async ({ page }) => {
+/** Every number more than one calculator asks for, each with its own value, so a mix-up cannot hide. */
+const shared: Record<string, string> = {
+  "After repair value (ARV)": "612,000", "Purchase price": "301,000", "Rehab cost": "97,000", "Months held": "7",
+  "Lender pays, percent of price": "88", "Lender pays, percent of rehab": "93", "Max loan, percent of ARV": "71", Points: "1.75", "Interest rate, per year": "12.5",
+  "Number of rehab draws": "4", "Fee for each draw": "215", "Loan length": "5", "Extension fee, percent of the loan": "1.25",
+  "Property taxes, yearly": "3,100", "Insurance, yearly": "2,450", "HOA, monthly": "41", "Gas, monthly": "52", "Water, monthly": "33", "Electricity, monthly": "124",
+  "Title, set fee": "810", "Title and closing, percent": "2.35",
+};
+const tabs = [[/Flip/, "Flip calculator"], [/Cash to close/, "Cash to close calculator"], [/Out of pocket/, "Out-of-pocket calculator"]] as const;
+
+for (const [start, title] of tabs) {
+  test(`numbers typed on the ${title} are the same on every other tab`, async ({ page }) => {
+    await open(page);
+    await switchTo(page, start);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
+    await openEverything(page);
+    for (const [label, value] of Object.entries(shared)) await field(page, label).fill(value);
+    const totals = new Set<string>();
+    for (const [tab, name] of tabs) {
+      await switchTo(page, tab);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
+      await openEverything(page);
+      for (const [label, value] of Object.entries(shared)) await expect(field(page, label), `${label} on ${name}`).toHaveValue(value);
+      const total = async (title: string) => (await page.locator("tr.is-total", { hasText: title }).first().locator("td").innerText()).trim();
+      const loan = await page.locator(".tile", { hasText: "Total loan" }).locator("dd").innerText();
+      totals.add([loan, await total("Total at closing"), await total("Total after closing")].join(" "));
+    }
+    expect([...totals]).toHaveLength(1);
+  });
+}
+
+test("the loan the lender approved is the same on every tab", async ({ page }) => {
   await open(page);
-  await field(page, "After repair value (ARV)").fill("500,000");
-  await field(page, "Purchase price").fill("200,000");
-  await field(page, "Rehab cost").fill("100,000");
+  for (const [label, value] of [["After repair value (ARV)", "500,000"], ["Purchase price", "200,000"], ["Rehab cost", "100,000"]]) await field(page, label).fill(value);
   await page.getByLabel("Add a cushion for surprises").uncheck();
   await field(page, "Loan is based on").selectOption({ label: "What the lender approved" });
   await field(page, "Lender approved, for the house").fill("180,000");
-  await field(page, "Lender approved, for the rehab").fill("100,000");
-  await switchTo(page, /Cash/);
-  await expect(field(page, "Loan is based on")).toHaveValue("approved");
+  await field(page, "Lender approved, for the rehab").fill("90,000");
+  for (const [tab] of tabs) {
+    await switchTo(page, tab);
+    await expect(field(page, "Loan is based on")).toHaveValue("approved");
+    await expect(page.locator(".tile", { hasText: "Total loan" }).locator("dd")).toHaveText("$270,000");
+  }
 });
 
-test("checklist items survive a page reload", async ({ page }) => {
+test("a percent typed as a decimal gets a warning, and one tap fixes it", async ({ page }) => {
   await open(page);
-  await tryExample(page);
-  // Open the checklist details if present
-  const checklistDetails = page.locator(".card:has(.checklist-row) details").first();
-  await checklistDetails.evaluate((el: HTMLDetailsElement) => { el.open = true; });
-  // Click the first "Good" label in the checklist
-  await page.locator(".checklist-option-good").first().click();
+  await field(page, "Points").fill("0.02");
+  await expect(page.getByText("This is 0.02%. Did you mean 2%?")).toBeVisible();
+  await page.getByRole("button", { name: "Use 2%", exact: true }).click();
+  await expect(field(page, "Points")).toHaveValue("2");
+  await expect(page.getByText(/Did you mean/)).toBeHidden();
+  // Their own share, typed where the lender's goes.
+  await field(page, "Lender pays, percent of price").fill("10");
+  await page.getByRole("button", { name: "Use 90%", exact: true }).click();
+  await expect(field(page, "Lender pays, percent of price")).toHaveValue("90");
+  await field(page, "Lender pays, percent of price").fill("0.9");
+  await page.getByRole("button", { name: "Use 90%", exact: true }).click();
+  await expect(field(page, "Lender pays, percent of price")).toHaveValue("90");
+});
+
+test("the checklist counts, warns, and is still there after a reload", async ({ page }) => {
+  await open(page);
+  await field(page, "After repair value (ARV)").fill("400,000");
+  await field(page, "Purchase price").fill("200,000");
+  await openEverything(page);
+  await page.getByRole("group", { name: "Walked it in person" }).getByLabel("Good").check();
+  await page.getByRole("group", { name: "Not in a flood zone" }).getByLabel("Problem").check();
+  await expect(page.getByText("1 problem to solve before you offer")).toBeVisible();
+  await expect(page.locator(".house-bar-state")).toHaveText("Saved");
   await page.reload();
-  // The checked state should be persisted
-  await expect(page.locator(".checklist-option-good:has(input:checked)").first()).toBeVisible();
+  await expect(page.locator(".checklist-summary")).toContainText("2 of 8 checked");
+  await openEverything(page);
+  await expect(page.getByRole("group", { name: "Walked it in person" }).getByLabel("Good")).toBeChecked();
 });

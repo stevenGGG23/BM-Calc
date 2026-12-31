@@ -9,6 +9,7 @@ import { levelColors, type Level, type Rating } from "./rating";
 import {
   afterClosingTable,
   buyingTable,
+  checklistTable,
   closingTable,
   dealTable,
   financingTable,
@@ -340,6 +341,8 @@ export function buildReport(deal: Deal, numbers: Numbers, logo: Uint8Array | nul
   }
   if (ready) report.add(sellingTable(deal, numbers));
   report.add(propertyTable(deal));
+  const checks = checklistTable(deal);
+  if (checks) report.add(checks);
   if (stages.length > 0) report.add(progressTable(stages));
   if (rehab.total > 0) {
     report.add({ ...rehabTable(deal, numbers), title: "Rehab estimate" });

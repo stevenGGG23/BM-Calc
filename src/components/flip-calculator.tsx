@@ -16,6 +16,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { formatMoney, formatPercent, formatRate } from "@/lib/format";
+import { checklist } from "@/config/checklist";
 import { useDeal } from "@/lib/store";
 import {
   afterClosingTable,
@@ -38,8 +39,7 @@ export function FlipCalculator() {
   const { deal, numbers } = useDeal();
   const { result, target, maxOffer, ready, rating } = numbers;
   const loss = ready && Math.round(result.profit) < 0;
-  const checkFields = ["checkFloodZone", "checkHistoric", "checkRoad", "checkStructure", "checkSqft", "checkComps", "checkWalked", "checkLender"] as const;
-  const problemCount = checkFields.filter((f) => deal[f] === "problem").length;
+  const problemCount = checklist.filter(({ field }) => deal[field] === "problem").length;
   const profit = ready ? formatMoney(result.profit) : "$0";
   const isSalePrice = target.kind === "salePrice";
   const totalReturn =
@@ -58,7 +58,7 @@ export function FlipCalculator() {
       lead="Profit, cash needed and the most you should pay for a house flip"
       bar={[
         { label: loss ? "Net loss" : "Net profit", value: profit },
-        { label: "Return", value: totalReturn },
+        { label: isSalePrice ? "Of sale price" : "Return", value: totalReturn },
         { label: "Cash needed", value: cash },
       ]}
       results={
@@ -87,7 +87,7 @@ export function FlipCalculator() {
           )}
           <Tiles
             tiles={[
-              { label: isSalePrice ? "Profit as % of sale price" : "Return (ROI)", value: totalReturn, icon: Percent, term: "returnOnCost" },
+              { label: isSalePrice ? "Profit, percent of sale price" : "Return (ROI)", value: totalReturn, icon: Percent, term: isSalePrice ? "profit" : "returnOnCost" },
               { label: "Cash needed", value: cash, icon: Wallet, term: "cashNeeded" },
               { label: "Max offer", value: maxOffer === null ? "$0" : formatMoney(maxOffer), icon: Tag, term: "maxOffer" },
               { label: "Total loan", value: formatMoney(result.loan), icon: Landmark },

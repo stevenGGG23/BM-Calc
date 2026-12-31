@@ -1,3 +1,7 @@
+export const FEMA = "https://msc.fema.gov/portal/search";
+export const PARCELS = "https://maps.nashville.gov/ParcelViewer/";
+export const ASSESSOR = "https://www.padctn.org";
+
 export interface ToolLink {
   label: string;
   url: string;
@@ -33,9 +37,9 @@ export const toolGroups: ToolGroup[] = [
     id: "check",
     title: "Check the house (first two are for Nashville and Davidson County only)",
     links: [
-      { label: "Property assessor, the real square footage", url: "https://www.padctn.org" },
-      { label: "Parcel Viewer, zoning and overlays", url: "https://maps.nashville.gov/ParcelViewer/" },
-      { label: "FEMA flood map", url: "https://msc.fema.gov/portal/search" },
+      { label: "Property assessor, the real square footage", url: ASSESSOR },
+      { label: "Parcel Viewer, zoning and overlays", url: PARCELS },
+      { label: "FEMA flood map", url: FEMA },
     ],
   },
   {

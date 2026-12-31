@@ -39,12 +39,6 @@ export function RehabSqftGuess() {
     updateDeal({ rehabCost: mid, rehabFrom: "total" });
   };
 
-  // Per-sqft range warnings
-  const lightWarnLow = sqft > 0 && costPerSqft > 0 && costPerSqft < rehabRates.light.low;
-  const lightWarnHigh = sqft > 0 && costPerSqft > 0 && costPerSqft > rehabRates.light.high && costPerSqft <= rehabRates.gut.low;
-  const gutWarnLow = sqft > 0 && costPerSqft > 0 && costPerSqft < rehabRates.gut.low;
-  const gutWarnHigh = sqft > 0 && costPerSqft > 0 && costPerSqft > rehabRates.gut.high;
-
   return (
     <details className="sqft-guess">
       <summary>Quick guess by square foot</summary>
@@ -60,15 +54,18 @@ export function RehabSqftGuess() {
       {sqft > 0 && (
         <>
           <p className="help" style={{ marginTop: 10 }}>
-            A rough guess to get to an offer, not a budget. Use {sqft.toLocaleString()} square feet.
+            A rough guess to get to an offer, not a budget.
           </p>
           {costPerSqft > 0 && (
             <p className="help" style={{ marginTop: 6 }}>
               Your current rehab is {formatMoney(costPerSqft)} per square foot (before the cushion).
-              {lightWarnLow && " That is below the light rehab range."}
-              {lightWarnHigh && " That is above the light rehab range."}
-              {gutWarnLow && " That is below the full gut range."}
-              {gutWarnHigh && " That is above the full gut range."}
+              {costPerSqft < rehabRates.light.low
+                ? " That is low, even for a light rehab. Check that nothing is missing."
+                : costPerSqft > rehabRates.gut.high
+                  ? " That is high, even for a full gut. Check that nothing is counted twice."
+                  : costPerSqft > rehabRates.light.high && costPerSqft < rehabRates.gut.low
+                    ? " That is high for a light rehab and low for a full gut."
+                    : ""}
             </p>
           )}
           <table className="statement" style={{ marginTop: 10 }}>
@@ -78,7 +75,7 @@ export function RehabSqftGuess() {
             <tbody>
               {light && (
                 <tr>
-                  <td>Light rehab (${rehabRates.light.low}&ndash;${rehabRates.light.high}/sqft)</td>
+                  <td>Light rehab (${rehabRates.light.low} to ${rehabRates.light.high} a square foot)</td>
                   <td>{formatMoney(light.low)}</td>
                   <td>{formatMoney(light.high)}</td>
                   <td>
@@ -96,7 +93,7 @@ export function RehabSqftGuess() {
               )}
               {gut && (
                 <tr>
-                  <td>Full gut (${rehabRates.gut.low}&ndash;${rehabRates.gut.high}/sqft)</td>
+                  <td>Full gut (${rehabRates.gut.low} to ${rehabRates.gut.high} a square foot)</td>
                   <td>{formatMoney(gut.low)}</td>
                   <td>{formatMoney(gut.high)}</td>
                   <td>

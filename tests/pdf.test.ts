@@ -37,6 +37,12 @@ describe("the PDF report", () => {
     expect(pages(spreadsheetHouse, []).join("\n")).not.toContain("Not done");
   });
 
+  it("has the checklist only when something is filled in, and says what the target is a percent of", () => {
+    expect(pages(spreadsheetHouse).join("\n")).not.toContain("Before you offer");
+    const text = pages({ ...spreadsheetHouse, checkFloodZone: "problem", targetKind: "salePrice" }).join("\n");
+    for (const part of ["Before you offer", "Not in a flood zone", "Problem", "15% of the sale price"]) expect(text, part).toContain(part);
+  });
+
   it("shows the headline figures", () => {
     const [first, ...rest] = pages(spreadsheetHouse);
     for (const figure of ["$44,170", "7.0%", "$111,080", "$290,000"]) expect(first).toContain(figure);
