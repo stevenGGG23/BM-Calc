@@ -82,10 +82,10 @@ export function RehabCalculator() {
           {rehabItemTables(numbers).map((table) => (
             <ResultTable key={table.title} table={table} icon={ClipboardList} />
           ))}
-          <RehabSqftGuess />
         </>
       }
     >
+      <RehabSqftGuess />
       <div className="category-tabs" role="group" aria-label="Part of the house">
         {rehabCategories.map(({ id, label }) => {
           const Icon = icons[id];

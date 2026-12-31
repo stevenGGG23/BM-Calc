@@ -1,6 +1,6 @@
 import { jsPDF } from "jspdf";
 import { brand, disclaimer } from "@/config/brand";
-import type { Deal, Numbers } from "./deal";
+import { targetText, type Deal, type Numbers } from "./deal";
 import { formatDay, formatMoney, formatPercent, plainNumber } from "./format";
 import { gold, gray, ink, line, navy, soft } from "./pdf-colors";
 import { drawMap, mapHeight } from "./pdf-map";
@@ -290,7 +290,7 @@ export class Report {
 
 function headlines({ result, maxOffer, target, rehab, ready }: Numbers): [string, string][] {
   const offer: [string, string] = [
-    `Max offer, ${target.kind === "profit" ? `${formatMoney(target.value)} profit` : `${plainNumber(target.value * 100)}% return`}`,
+    `Max offer, ${targetText(target)}`,
     maxOffer === null ? "None" : formatMoney(maxOffer),
   ];
   if (ready) {

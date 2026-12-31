@@ -72,6 +72,7 @@ export const example = {
   recording: 150,
   otherBuying: 500,
   concessionPct: 0.01,
+  insuranceAtClosing: null,
   staging: 1_800,
   marketing: 350,
   warranty: 550,

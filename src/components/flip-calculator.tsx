@@ -38,8 +38,16 @@ export function FlipCalculator() {
   const { deal, numbers } = useDeal();
   const { result, target, maxOffer, ready, rating } = numbers;
   const loss = ready && Math.round(result.profit) < 0;
+  const checkFields = ["checkFloodZone", "checkHistoric", "checkRoad", "checkStructure", "checkSqft", "checkComps", "checkWalked", "checkLender"] as const;
+  const problemCount = checkFields.filter((f) => deal[f] === "problem").length;
   const profit = ready ? formatMoney(result.profit) : "$0";
-  const totalReturn = ready && result.returnOnCost !== null ? formatPercent(result.returnOnCost) : "0.0%";
+  const isSalePrice = target.kind === "salePrice";
+  const totalReturn =
+    ready && isSalePrice && result.arv > 0
+      ? formatPercent(result.profit / result.arv)
+      : ready && result.returnOnCost !== null
+        ? formatPercent(result.returnOnCost)
+        : "0.0%";
   const cash = formatMoney(ready ? result.cashNeeded : 0);
   const goal = target.kind === "profit" ? formatMoney(target.value) : formatRate(target.value);
 
@@ -64,16 +72,22 @@ export function FlipCalculator() {
             note={
               ready ? (
                 <>
-                  <strong>{totalReturn}</strong> return{target.value > 0 && `, your target is ${goal}`}
+                  <strong>{totalReturn}</strong> {isSalePrice ? "of the sale price" : "return"}
+                  {target.value > 0 && `, your target is ${goal}`}
                 </>
               ) : (
                 "Add the after repair value and purchase price"
               )
             }
           />
+          {problemCount > 0 && (
+            <p className="note" style={{ color: "var(--poor)", fontWeight: 600 }}>
+              {problemCount} {problemCount === 1 ? "problem" : "problems"} to solve before you offer
+            </p>
+          )}
           <Tiles
             tiles={[
-              { label: "Return (ROI)", value: totalReturn, icon: Percent, term: "returnOnCost" },
+              { label: isSalePrice ? "Profit as % of sale price" : "Return (ROI)", value: totalReturn, icon: Percent, term: "returnOnCost" },
               { label: "Cash needed", value: cash, icon: Wallet, term: "cashNeeded" },
               { label: "Max offer", value: maxOffer === null ? "$0" : formatMoney(maxOffer), icon: Tag, term: "maxOffer" },
               { label: "Total loan", value: formatMoney(result.loan), icon: Landmark },
@@ -94,13 +108,13 @@ export function FlipCalculator() {
         </>
       }
     >
-      <ChecklistCard />
       <PropertyCard deal={deal} numbers={numbers} />
       <LoanCard deal={deal} numbers={numbers} />
       <HoldingCard deal={deal} />
       <BuyingCard />
       <SellingCard />
       <MaxOfferCard deal={deal} numbers={numbers} />
+      <ChecklistCard />
     </Calculator>
   );
 }

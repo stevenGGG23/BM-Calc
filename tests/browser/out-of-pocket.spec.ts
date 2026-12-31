@@ -41,6 +41,7 @@ test("every tab shows the same house, the same percents and the same loan", asyn
 test("says whose percent it is, and when the lender's limit applies", async ({ page }) => {
   await open(page, "/out-of-pocket");
   await typeHouse(page, { "Purchase price": "325000", "After repair value (ARV)": "500000", "Rehab cost": "145000", "Max loan, percent of ARV": "65" });
+  await page.getByLabel("Add a cushion for surprises").uncheck();
   await expect(page.getByText("You pay the other 10%")).toBeVisible();
   await expect(page.getByText(/so you cover \$32,500 of the price and \$112,500 of the rehab/)).toBeVisible();
   await field(page, "Cash we have (optional)").fill("100,000");

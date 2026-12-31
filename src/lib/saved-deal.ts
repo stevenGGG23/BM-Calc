@@ -108,6 +108,12 @@ export function isBlank({ arv, purchasePrice, rehabCost, rehabItems }: Deal): bo
   return [arv, purchasePrice, rehabCost, ...Object.values(rehabItems)].every((value) => value === null);
 }
 
+/** At least one checklist item has been marked. */
+export function checklistFilled(deal: Deal): boolean {
+  const fields = ["checkFloodZone", "checkHistoric", "checkRoad", "checkStructure", "checkSqft", "checkComps", "checkWalked", "checkLender"] as const;
+  return fields.some((f) => deal[f] !== "");
+}
+
 // ---------------------------------------------------------------- reading back
 
 /** The allowed answers for each field that is a choice. The first one is used when the saved one makes no sense. */

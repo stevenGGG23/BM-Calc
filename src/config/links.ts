@@ -3,6 +3,9 @@ export interface ToolLink {
   url: string;
 }
 
+export const arvCompRules =
+  "Start within half a mile, sold in the last 6 months, and within 10 percent of your square feet. If there are too few, widen one at a time, to 1 mile, 12 months and 20 percent. Use homes that are already renovated and as close to yours as you can find. When comps disagree, use the lower number.";
+
 export interface ToolGroup {
   id: string;
   title: string;

@@ -305,29 +305,16 @@ export function sellingTable(deal: Deal, { result }: Numbers): Table {
 
 export function rehabTable(deal: Deal, { rehab, result }: Numbers): Table {
   const typedOver = deal.rehabFrom === "total" && rehab.total > 0 && result.rehab > 0;
-  const typedRows: TableRow[] =
-    deal.rehabFrom === "total"
-      ? positive(deal.addCushion) > 0
-        ? [
-            row("Before the cushion", positive(deal.rehabCost)),
-            row(`Cushion, ${formatRate(positive(deal.cushionPct))}`, result.rehab - positive(deal.rehabCost), "cushion"),
-            total("Final rehab amount", result.rehab),
-          ]
-        : [row("Typed total", result.rehab), total("Final rehab amount", result.rehab)]
-      : [];
   return {
     title: "Category breakdown",
     total: money(rehab.total),
     note: typedOver ? `The profit and cash numbers use ${money(result.rehab)} instead, the rehab cost typed on the Flip calculator.` : undefined,
-    rows:
-      deal.rehabFrom === "total"
-        ? typedRows
-        : [
-            ...rehab.categories.map((category) => row(category.label, category.total)),
-            row("Before the cushion", rehab.beforeCushion),
-            row(`Cushion, ${formatRate(positive(deal.cushionPct))}`, rehab.cushion, "cushion"),
-            total("Final rehab amount", rehab.total),
-          ],
+    rows: [
+      ...rehab.categories.map((category) => row(category.label, category.total)),
+      row("Before the cushion", rehab.beforeCushion),
+      row(`Cushion, ${formatRate(positive(deal.cushionPct))}`, rehab.cushion, "cushion"),
+      total("Final rehab amount", rehab.total),
+    ],
   };
 }
 

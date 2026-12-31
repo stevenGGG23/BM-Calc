@@ -84,7 +84,7 @@ export function ChecklistCard() {
           {checked} of {checkItems.length} checked
           {problems > 0 && (
             <span className="checklist-problems">
-              {" "}&mdash; {problems} {problems === 1 ? "problem" : "problems"} to solve
+              {" "}- {problems} {problems === 1 ? "problem" : "problems"} to solve
             </span>
           )}
         </summary>

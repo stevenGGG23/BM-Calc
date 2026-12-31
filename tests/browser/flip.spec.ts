@@ -80,7 +80,7 @@ test("every input from the spreadsheet and the black calculator has a field", as
   ]) await expect(field(page, label), label).toBeVisible();
   for (const label of ["Escrow or attorney", "Recording fees"]) await expect(field(page, label)).toHaveCount(2);
   await expect(field(page, "Loan is based on").locator("option")).toHaveText([
-    "Percent of price, and percent of rehab", "Percent of price plus rehab", "Percent of after repair value", "Percent of purchase price", "A set dollar amount", "No loan, all cash",
+    "Percent of price, and percent of rehab", "Percent of price plus rehab", "Percent of after repair value", "Percent of purchase price", "A set dollar amount", "What the lender approved", "No loan, all cash",
   ]);
 });
 
@@ -226,4 +226,50 @@ test("damaged saved numbers on this device do no harm", async ({ page, student }
   await expect(answer(page)).toHaveText("$0");
   await field(page, "Purchase price").fill("100,000");
   await expect(page.locator(".house-bar-state")).toHaveText("Saved");
+});
+
+test("the tools panel opens, shows links, and closes", async ({ page }) => {
+  await open(page);
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await page.getByRole("button", { name: /Tools/i }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(page.getByRole("dialog").getByText(/Find the ARV/i)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
+});
+
+test("all four tabs carry the same house numbers", async ({ page }) => {
+  await open(page);
+  await tryExample(page);
+  const arv = await field(page, "After repair value (ARV)").inputValue();
+  for (const tab of [/Flip/, /Rehab/, /Cash/, /Out/]) {
+    await switchTo(page, tab);
+    await expect(field(page, "After repair value (ARV)")).toHaveValue(arv);
+  }
+});
+
+test("approved loan shows on the flip and cash tabs", async ({ page }) => {
+  await open(page);
+  await field(page, "After repair value (ARV)").fill("500,000");
+  await field(page, "Purchase price").fill("200,000");
+  await field(page, "Rehab cost").fill("100,000");
+  await page.getByLabel("Add a cushion for surprises").uncheck();
+  await field(page, "Loan is based on").selectOption({ label: "What the lender approved" });
+  await field(page, "Lender approved, for the house").fill("180,000");
+  await field(page, "Lender approved, for the rehab").fill("100,000");
+  await switchTo(page, /Cash/);
+  await expect(field(page, "Loan is based on")).toHaveValue("approved");
+});
+
+test("checklist items survive a page reload", async ({ page }) => {
+  await open(page);
+  await tryExample(page);
+  // Open the checklist details if present
+  const checklistDetails = page.locator(".card:has(.checklist-row) details").first();
+  await checklistDetails.evaluate((el: HTMLDetailsElement) => { el.open = true; });
+  // Click the first "Good" label in the checklist
+  await page.locator(".checklist-option-good").first().click();
+  await page.reload();
+  // The checked state should be persisted
+  await expect(page.locator(".checklist-option-good:has(input:checked)").first()).toBeVisible();
 });
