@@ -23,6 +23,7 @@ export const spreadsheetHouse: Deal = {
   feePerDraw: null,
   titleFixed: 500,
   titlePct: 0.025,
+  titleBase: "purchasePrice",
   agentPct: 0.05,
   concessionPct: null,
   targetReturn: 0.15,

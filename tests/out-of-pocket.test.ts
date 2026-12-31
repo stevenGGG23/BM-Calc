@@ -1,100 +1,85 @@
 import { describe, expect, it } from "vitest";
-import { calcOutOfPocket, type OutOfPocketInput } from "@/lib/calc";
+import { dealNumbers, type Deal } from "@/lib/deal";
+import { newDeal } from "@/lib/saved-deal";
 
-/** Allow a 1-dollar rounding difference on money, matching the build guide convention. */
-const money = (actual: number, expected: number) =>
-  expect(Math.abs(actual - expected)).toBeLessThanOrEqual(1);
-
-/** Common inputs for all tests: price 325,000, rehab 145,000, 7 months, standard hard-money terms. */
-const base: OutOfPocketInput = {
-  arv: 825_000,
-  purchasePrice: 325_000,
-  rehabCost: 145_000,
-  months: 7,
-  purchasePct: 0.9,
-  rehabPct: 1.0,
-  maxLoanPct: 0.65,
-  pointsPct: 0.02,
-  closingPct: 0.02,
-  annualRate: 0.13,
-  interestOn: "full",
-  rehabMonths: 0,
-  draws: 0,
-  feePerDraw: 0,
-  taxesPerYear: 0,
-  insurancePerYear: 0,
-  utilitiesPerMonth: 0,
-  hoaPerMonth: 0,
+/**
+ * The Out of pocket figures from the build guide. The page has no math of its own: these run through the same
+ * house and the same calculation as the Flip and Cash to close pages.
+ */
+const base: Deal = {
+  ...newDeal(),
+  arv: 825_000, purchasePrice: 325_000, rehabCost: 145_000, months: 7,
+  purchaseLoanPct: 0.9, rehabLoanPct: 1, maxPctOfArv: 0.65, pointsPct: 0.02, annualRate: 0.13,
+  titlePct: 0.02, titleBase: "loanAmount", draws: null, feePerDraw: null,
 };
+const run = (change: Partial<Deal> = {}) => dealNumbers({ ...base, ...change }).result;
+const near = (actual: number, expected: number) => expect(Math.abs(actual - expected)).toBeLessThanOrEqual(1);
 
-describe("out-of-pocket tests (from build guide)", () => {
-  describe("A. ARV 825,000, full-loan interest", () => {
-    const r = calcOutOfPocket(base);
-
-    it("loan is 437,500", () => money(r.loan, 437_500));
-    it("down payment is 32,500", () => money(r.downPayment, 32_500));
-    it("points are 8,750", () => money(r.points, 8_750));
-    it("closing costs are 8,750", () => money(r.closingCosts, 8_750));
-    it("at closing is 50,000", () => money(r.atClosing, 50_000));
-    it("interest is 33,177.08", () => money(r.interest, 33_177.08));
-    it("rehab gap is 0", () => money(r.rehabGap, 0));
-    it("total out of pocket is 83,177.08", () => money(r.outOfPocket, 83_177.08));
-    it("ARV cap does not apply", () => expect(r.arvCapApplied).toBe(false));
+describe("out of pocket", () => {
+  it("A. the loan covers all of the rehab", () => {
+    const r = run();
+    near(r.loan, 437_500);
+    near(r.downPayment, 32_500);
+    near(r.points, 8_750);
+    near(r.buying, 8_750);
+    near(r.cashAtClosing, 50_000);
+    near(r.interest, 33_177.08);
+    near(r.rehabNotCovered, 0);
+    near(r.cashNeeded, 83_177.08);
   });
-
-  describe("B. Same as A, interest on drawn money, 4 rehab months, 3 draws", () => {
-    const r = calcOutOfPocket({ ...base, interestOn: "drawn", rehabMonths: 4, draws: 3 });
-
-    it("interest is 28,988.19", () => money(r.interest, 28_988.19));
-    it("total out of pocket is 78,988.19", () => money(r.outOfPocket, 78_988.19));
+  it("B. interest only on money drawn", () => {
+    const r = run({ interestOn: "drawn", rehabMonths: 4, draws: 3 });
+    near(r.interest, 28_988.19);
+    near(r.cashNeeded, 78_988.19);
   });
-
-  describe("C. Same as A plus 750/month in costs and 3 draws at 200 each", () => {
-    const r = calcOutOfPocket({ ...base, utilitiesPerMonth: 750, draws: 3, feePerDraw: 200 });
-
-    it("total out of pocket is 89,027.08", () => money(r.outOfPocket, 89_027.08));
+  it("C. monthly costs and draw fees", () => near(run({ gasPerMonth: 750, draws: 3, feePerDraw: 200 }).cashNeeded, 89_027.08));
+  it("D. the limit cuts the rehab loan", () => {
+    const r = run({ arv: 500_000 });
+    near(r.loan, 325_000);
+    near(r.rehabNotCovered, 112_500);
+    near(r.cashAtClosing, 45_500);
+    near(r.cashNeeded, 182_645.83);
+    expect(r.loans[0].limitedBy).toBe("arvCap");
   });
-
-  describe("D. ARV 500,000: cap applies, purchase first, rehab gets remainder", () => {
-    const r = calcOutOfPocket({ ...base, arv: 500_000 });
-
-    it("loan is 325,000", () => money(r.loan, 325_000));
-    it("rehab gap is 112,500", () => money(r.rehabGap, 112_500));
-    it("at closing is 45,500", () => money(r.atClosing, 45_500));
-    it("interest is 24,645.83", () => money(r.interest, 24_645.83));
-    it("total out of pocket is 182,645.83", () => money(r.outOfPocket, 182_645.83));
-    it("ARV cap applies", () => expect(r.arvCapApplied).toBe(true));
+  it("E. the limit is below the loan for the house", () => {
+    const r = run({ arv: 400_000 });
+    near(r.loan, 260_000);
+    near(r.downPayment, 65_000);
+    near(r.rehabNotCovered, 145_000);
+    near(r.cashNeeded, 240_116.67);
   });
+});
 
-  describe("E. ARV 400,000: cap below purchase loan", () => {
-    const r = calcOutOfPocket({ ...base, arv: 400_000 });
+describe("the numbers line up for every mix of percents", () => {
+  const cases: Deal[] = [];
+  for (const arv of [0, 180_000, 250_000, 526_000])
+    for (const purchasePrice of [0, 97_000, 120_000, 241_000])
+      for (const rehabCost of [0, 1, 55_000, 100_000])
+        for (const purchaseLoanPct of [0, 0.1, 0.85, 0.9, 1])
+          for (const rehabLoanPct of [0, 0.1, 0.9, 1])
+            for (const maxPctOfArv of [null, 0.65, 0.675, 0.7])
+              for (const more of [{}, { interestOn: "drawn", rehabMonths: 4 }, { secondPct: 0.05, secondRate: 0.12, secondPointsPct: 0.01, taxesPerYear: 1_999, staging: 1_800 }] as Partial<Deal>[])
+                cases.push({ ...newDeal(), arv, purchasePrice, rehabCost, purchaseLoanPct, rehabLoanPct, maxPctOfArv, ...more });
 
-    it("loan is 260,000", () => money(r.loan, 260_000));
-    it("down payment is 65,000", () => money(r.downPayment, 65_000));
-    it("rehab gap is 145,000", () => money(r.rehabGap, 145_000));
-    it("total out of pocket is 240,116.67", () => money(r.outOfPocket, 240_116.67));
-  });
-
-  describe("safety: negatives never appear", () => {
-    it("rehab gap is never negative", () => {
-      const r = calcOutOfPocket({ ...base, rehabCost: 0 });
-      expect(r.rehabGap).toBeGreaterThanOrEqual(0);
-    });
-    it("down payment is never negative", () => {
-      const r = calcOutOfPocket({ ...base, purchasePrice: 0 });
-      expect(r.downPayment).toBeGreaterThanOrEqual(0);
-    });
-    it("total out of pocket is never negative", () => {
-      const r = calcOutOfPocket({ ...base, arv: 1_000_000 });
-      expect(r.outOfPocket).toBeGreaterThanOrEqual(0);
-    });
-  });
-
-  describe("safety: blank and zero inputs never crash", () => {
-    it("all zeros", () => {
-      const r = calcOutOfPocket({ ...base, arv: 0, purchasePrice: 0, rehabCost: 0, months: 0 });
-      expect(Number.isFinite(r.outOfPocket)).toBe(true);
-      expect(Number.isNaN(r.outOfPocket)).toBe(false);
-    });
+  it(`${cases.length} houses`, () => {
+    const cents = (a: number, b: number) => Math.abs(a - b) < 0.01;
+    for (const deal of cases) {
+      const { result: r } = dealNumbers(deal);
+      const [first] = r.loans;
+      const problems = {
+        "loan is its two parts": !cents(r.loan, r.purchaseLoan + r.rehabLoan),
+        "loan and own money pay for the house and rehab": !cents(r.loan + r.downPayment + r.rehabNotCovered, r.purchasePrice + r.rehab),
+        "nothing is below zero": Math.min(r.loan, r.downPayment, r.rehabNotCovered, r.cashNeeded) < -0.001,
+        "the lender pays no more than its percent of the price": first.purchaseLoan > r.purchasePrice * deal.purchaseLoanPct! + 0.01,
+        "the lender pays no more than its percent of the rehab": first.rehabLoan > r.rehab * deal.rehabLoanPct! + 0.01,
+        "the first loan stays under the limit": deal.maxPctOfArv !== null && first.loan > r.arv * deal.maxPctOfArv + 0.01,
+        "cash is closing plus after": !cents(r.cashNeeded, r.cashAtClosing + r.cashDuringJob),
+        "costs and profit make the sale price": !cents(r.totalCost + r.profit, r.arv),
+        // Sale price, less the loan and what is paid from the sale, less the cash put in, is the profit.
+        "cash in and out gives the same profit": !cents(r.arv - r.loan - (r.selling - r.preSale) - r.cashNeeded, r.profit),
+      };
+      const wrong = Object.entries(problems).filter(([, bad]) => bad).map(([name]) => name);
+      expect(wrong, JSON.stringify({ arv: deal.arv, price: deal.purchasePrice, rehab: deal.rehabCost, p: deal.purchaseLoanPct, r: deal.rehabLoanPct, max: deal.maxPctOfArv })).toEqual([]);
+    }
   });
 });

@@ -2,7 +2,7 @@
 
 import { CalendarDays, CreditCard, HandCoins, Handshake, House, Target } from "lucide-react";
 import type { ReactNode } from "react";
-import { extraLoanBasis, targetText, type Deal, type LoanBasis, type Numbers } from "@/lib/deal";
+import { extraLoanBasis, targetText, type Deal, type LoanBasis, type Num, type Numbers } from "@/lib/deal";
 import { formatMoney, formatPercent, formatRate } from "@/lib/format";
 import { useApp, useStore } from "@/lib/store";
 import { Card } from "./card";
@@ -119,6 +119,12 @@ const percentOf = {
   purchasePrice: "Percent of price",
 };
 
+/** The other side of a lender's percent, so nobody types their own share where the lender's goes. */
+const youPay = (lender: Num) => {
+  const yours = Math.max(0, 1 - Math.max(0, lender ?? 0));
+  return yours > 0 ? `You pay the other ${formatRate(yours)}` : "You pay none of it";
+};
+
 /** What the loan comes to, and why it is smaller than its percents when a limit applies. */
 function LoanAmount({ deal, numbers: { result } }: Props) {
   if (result.loan === 0) return null;
@@ -136,6 +142,8 @@ function LoanAmount({ deal, numbers: { result } }: Props) {
 export function LoanCard({ deal, numbers }: Props) {
   const { loanBasis } = deal;
   const extraPercent = percentOf[extraLoanBasis(loanBasis)];
+  // It only changes the numbers when interest is charged on money drawn, so that is when it is in plain sight.
+  const rehabMonths = <DealNumber name="rehabMonths" label="How long the rehab takes" term="rehabMonths" unit="months" />;
   return (
     <Card title="Loan terms" icon={CreditCard}>
       <div className="fields">
@@ -150,8 +158,8 @@ export function LoanCard({ deal, numbers }: Props) {
           <>
             {loanBasis === "purchaseAndRehab" ? (
               <>
-                <DealNumber name="purchaseLoanPct" label="Percent of price" kind="percent" />
-                <DealNumber name="rehabLoanPct" label="Percent of rehab" kind="percent" />
+                <DealNumber name="purchaseLoanPct" label="Lender pays, percent of price" kind="percent" help={youPay(deal.purchaseLoanPct)} />
+                <DealNumber name="rehabLoanPct" label="Lender pays, percent of rehab" kind="percent" help={youPay(deal.rehabLoanPct)} />
               </>
             ) : loanBasis === "amount" ? (
               <DealNumber name="loanAmount" label="Loan amount" kind="money" />
@@ -170,6 +178,7 @@ export function LoanCard({ deal, numbers }: Props) {
                 { value: "drawn", label: "Money drawn so far" },
               ]}
             />
+            {deal.interestOn === "drawn" && rehabMonths}
             <DealNumber name="draws" label="Number of rehab draws" term="draws" />
             <DealNumber name="feePerDraw" label="Fee for each draw" term="drawFee" kind="money" />
           </>
@@ -180,7 +189,7 @@ export function LoanCard({ deal, numbers }: Props) {
           <LoanAmount deal={deal} numbers={numbers} />
           <More label="Second loan, third loan and other lender fees">
             <DealNumber name="lenderFees" label="Other lender fees" term="lenderFees" kind="money" />
-            <DealNumber name="rehabMonths" label="How long the rehab takes" term="rehabMonths" unit="months" />
+            {deal.interestOn === "full" && rehabMonths}
             <DealNumber name="secondPct" label={`Second loan: ${extraPercent.toLowerCase().replace("arv", "ARV")}`} term="extraLoan" kind="percent" />
             <DealNumber name="secondPointsPct" label="Second loan: points" kind="percent" />
             <DealNumber name="secondRate" label="Second loan: interest rate" kind="percent" />
@@ -216,7 +225,7 @@ export function BuyingCard() {
     <Card title="Buying costs" icon={HandCoins} term="buyingCosts">
       <div className="fields fields-three">
         <DealNumber name="titleFixed" label="Title, set fee" term="title" kind="money" />
-        <DealNumber name="titlePct" label="Title, percent" kind="percent" />
+        <DealNumber name="titlePct" label="Title and closing, percent" kind="percent" />
         <DealSelect
           name="titleBase"
           label="Percent is of the"

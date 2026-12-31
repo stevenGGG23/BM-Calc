@@ -1,4 +1,3 @@
-import type { OutOfPocketInput } from "@/lib/calc";
 import type { Deal } from "@/lib/deal";
 
 /**
@@ -13,11 +12,14 @@ export const startingRates = {
   purchaseLoanPct: 0.9,
   rehabLoanPct: 1,
   loanPct: 0.9,
-  maxPctOfArv: 0.65,
+  maxPctOfArv: 0.675,
   pointsPct: 0.02,
   annualRate: 0.13,
   draws: 3,
   feePerDraw: 200,
+  // Lender and closing costs. Both of the partners' own calculators charge 2 percent of the loan.
+  titlePct: 0.02,
+  titleBase: "loanAmount",
   agentPct: 0.05,
   concessionPct: 0.02,
   targetReturn: 0.15,
@@ -61,6 +63,7 @@ export const example = {
   lenderFees: 995,
   titleFixed: 750,
   titlePct: 0.005,
+  titleBase: "purchasePrice",
   escrow: 450,
   recording: 150,
   otherBuying: 500,
@@ -70,19 +73,3 @@ export const example = {
   warranty: 550,
   sellingEscrow: 450,
 } satisfies Partial<Deal>;
-
-/** What the Out of pocket page starts with. */
-export const outOfPocketRates = {
-  months: 7,
-  purchasePct: 0.9,
-  rehabPct: 1,
-  maxLoanPct: 0.65,
-  pointsPct: 0.02,
-  closingPct: 0.02,
-  annualRate: 0.13,
-  interestOn: "full",
-  rehabMonths: 4,
-  draws: 3,
-} satisfies Partial<OutOfPocketInput>;
-
-export const outOfPocketExample = { arv: 825_000, purchasePrice: 325_000, rehabCost: 145_000 } satisfies Partial<OutOfPocketInput>;
