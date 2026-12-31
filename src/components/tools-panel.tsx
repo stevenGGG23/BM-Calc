@@ -1,6 +1,6 @@
 "use client";
 import { Copy, Wrench, X } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import ReactDOM from "react-dom";
 import { arvGroupId, toolGroups } from "@/config/links";
 import { useApp } from "@/lib/store";
@@ -158,6 +158,9 @@ export const OPEN_TOOLS_EVENT = "bm:open-tools";
 export function ToolsButton() {
   const [open, setOpen] = useState(false);
   const [initialGroup, setInitialGroup] = useState<string | undefined>(undefined);
+  // useSyncExternalStore safely returns false on server and true on client,
+  // avoiding the SSR/hydration mismatch that typeof window checks cause.
+  const mounted = useSyncExternalStore(() => () => {}, () => true, () => false);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
   const handleClose = useCallback(() => {
@@ -194,7 +197,7 @@ export function ToolsButton() {
         <Wrench aria-hidden size={16} />
         Tools
       </button>
-      {typeof window !== "undefined" && (
+      {mounted && (
         <ToolsPanel open={open} onClose={handleClose} initialGroup={initialGroup} />
       )}
     </>

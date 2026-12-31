@@ -730,6 +730,7 @@ details[open] .tools-group-title {
 
 .tools-link {
   display: block;
+  min-height: 44px;
   padding-block: 10px;
   color: var(--ink);
   font-size: 1rem;

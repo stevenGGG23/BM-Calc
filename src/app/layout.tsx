@@ -34,9 +34,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={archivo.variable} suppressHydrationWarning>
       <body suppressHydrationWarning>
-        <a className="skip-link" href="#main">
-          Skip to main content
-        </a>
+        <nav aria-label="Skip navigation">
+          <a className="skip-link" href="#main">
+            Skip to main content
+          </a>
+        </nav>
         {children}
       </body>
     </html>

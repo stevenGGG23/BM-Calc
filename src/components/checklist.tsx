@@ -1,5 +1,6 @@
 "use client";
 import { ClipboardCheck } from "lucide-react";
+import { useState } from "react";
 import { toolGroups } from "@/config/links";
 import type { CheckStatus, Deal } from "@/lib/deal";
 import { useApp, useStore } from "@/lib/store";
@@ -76,10 +77,11 @@ export function ChecklistCard() {
   const deal = useApp((app) => app.deal);
   const checked = checkItems.filter((item) => deal[item.field] !== "").length;
   const problems = checkItems.filter((item) => deal[item.field] === "problem").length;
+  const [isOpen, setIsOpen] = useState(() => checked > 0);
 
   return (
     <Card title="Before you offer" icon={ClipboardCheck}>
-      <details>
+      <details open={isOpen} onToggle={(e) => setIsOpen((e.target as HTMLDetailsElement).open)}>
         <summary className="checklist-summary">
           {checked} of {checkItems.length} checked
           {problems > 0 && (
