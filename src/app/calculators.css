@@ -1162,3 +1162,189 @@ html:has(.results-bar) {
     scroll-padding-bottom: 24px;
   }
 }
+
+/* ---------------------------------------------------------------- checkbox labels */
+
+.checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 1rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+/* The real box covers its whole label, so it is easy to tap and still works from the keyboard. */
+.checkbox-label,
+.checklist-option {
+  position: relative;
+}
+
+.checkbox-label input,
+.checklist-option input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  font-size: 1rem;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.checkbox-label::before {
+  content: "";
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid var(--field-border);
+  border-radius: 6px;
+  background: #fff;
+}
+
+.checkbox-label:has(input:checked)::before {
+  content: "\2713";
+  display: grid;
+  place-items: center;
+  background: var(--navy);
+  border-color: var(--navy);
+  color: #fff;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.checkbox-label:has(input:focus-visible),
+.checklist-option:has(input:focus-visible) {
+  outline: 3px solid var(--navy);
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+
+/* ---------------------------------------------------------------- checklist */
+
+.checklist {
+  display: grid;
+  gap: 2px;
+}
+
+.checklist-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-block: 6px;
+  border-bottom: 1px solid var(--line);
+}
+
+.checklist-row:last-child {
+  border-bottom: 0;
+}
+
+.checklist-label {
+  flex: 1 1 160px;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.checklist-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.checklist-option {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 6px 12px;
+  border: 1.5px solid var(--field-border);
+  border-radius: var(--pill);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.checklist-option-good:has(input:checked) {
+  background: var(--good-tint);
+  border-color: var(--good);
+  color: #1a5a30;
+}
+
+.checklist-option-problem:has(input:checked) {
+  background: var(--poor-tint);
+  border-color: var(--poor);
+  color: var(--poor);
+}
+
+.checklist-option-none:has(input:checked) {
+  background: var(--soft);
+  border-color: var(--navy);
+}
+
+.checklist-summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 1rem;
+  font-weight: 600;
+  list-style: none;
+}
+
+.checklist-summary::-webkit-details-marker {
+  display: none;
+}
+
+.checklist-problems {
+  color: var(--poor);
+}
+
+/* ---------------------------------------------------------------- square foot guess */
+
+.sqft-guess {
+  min-width: 0;
+  padding: 16px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 2px 8px rgb(16 16 18 / 5%);
+}
+
+.sqft-guess > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--navy);
+  font-size: 1rem;
+  font-weight: 700;
+  list-style: none;
+}
+
+.sqft-guess > summary::-webkit-details-marker {
+  display: none;
+}
+
+.sqft-guess p {
+  margin-top: 10px;
+  font-size: 1rem;
+}
+
+.sqft-guess .statement {
+  margin-top: 10px;
+  font-size: 1rem;
+}
+
+.sqft-guess .statement th,
+.sqft-guess .statement td {
+  font-size: 1rem;
+}
+
+.inline-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 1rem;
+}

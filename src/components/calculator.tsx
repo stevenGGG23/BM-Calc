@@ -7,6 +7,7 @@ import { useApp, useDeal, useStore } from "@/lib/store";
 import { DownloadMenu, type Format } from "./download-menu";
 import { Frame, StepButtons } from "./frame";
 import { stagesOf } from "./progress";
+import { ToolsButton } from "./tools-panel";
 
 /** Each kind of file is only loaded when someone asks for it. */
 async function download(format: Format, deal: Deal, numbers: Numbers, house: string | null) {
@@ -29,6 +30,7 @@ export function Calculator(props: Omit<ComponentProps<typeof Frame>, "actions" |
       actions={
         <>
           <StepButtons blank={blank} canUndo={canUndo} onUndo={undo} onExample={showExample} onStartOver={startOver} />
+          <ToolsButton />
           <DownloadMenu
             onDownload={(format) => download(format, deal, numbers, house)}
             blocked={blank ? "Type in some numbers first, then download the report." : undefined}

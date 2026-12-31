@@ -1,6 +1,6 @@
 import { jsPDF } from "jspdf";
 import { brand, disclaimer } from "@/config/brand";
-import type { Deal, Numbers } from "./deal";
+import { targetText, type Deal, type Numbers } from "./deal";
 import { formatDay, formatMoney, formatPercent, plainNumber } from "./format";
 import { gold, gray, ink, line, navy, soft } from "./pdf-colors";
 import { drawMap, mapHeight } from "./pdf-map";
@@ -9,6 +9,7 @@ import { levelColors, type Level, type Rating } from "./rating";
 import {
   afterClosingTable,
   buyingTable,
+  checklistTable,
   closingTable,
   dealTable,
   financingTable,
@@ -290,7 +291,7 @@ export class Report {
 
 function headlines({ result, maxOffer, target, rehab, ready }: Numbers): [string, string][] {
   const offer: [string, string] = [
-    `Max offer, ${target.kind === "profit" ? `${formatMoney(target.value)} profit` : `${plainNumber(target.value * 100)}% return`}`,
+    `Max offer, ${targetText(target)}`,
     maxOffer === null ? "None" : formatMoney(maxOffer),
   ];
   if (ready) {
@@ -340,6 +341,8 @@ export function buildReport(deal: Deal, numbers: Numbers, logo: Uint8Array | nul
   }
   if (ready) report.add(sellingTable(deal, numbers));
   report.add(propertyTable(deal));
+  const checks = checklistTable(deal);
+  if (checks) report.add(checks);
   if (stages.length > 0) report.add(progressTable(stages));
   if (rehab.total > 0) {
     report.add({ ...rehabTable(deal, numbers), title: "Rehab estimate" });

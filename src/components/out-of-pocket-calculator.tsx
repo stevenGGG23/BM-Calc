@@ -62,6 +62,12 @@ const oldHouse = (kept: Kept) => ({
   gasPerMonth: number(kept.utilitiesPerMonth),
   hoaPerMonth: number(kept.hoaPerMonth),
   defaults: [],
+  // Override new defaults so this old house matches what was saved.
+  titleBase: "loanAmount" as const,
+  addCushion: null,
+  loanLength: null,
+  extensionFeePct: null,
+  insuranceAtClosing: null,
 });
 
 /** The same house and the same math as the other calculators, seen as one question: how much of our own cash goes in? */
@@ -208,7 +214,7 @@ export function OutOfPocketCalculator() {
       <PropertyCard deal={deal} numbers={numbers} short />
       <LoanCard deal={deal} numbers={numbers} />
       <BuyingCard />
-      <HoldingCard />
+      <HoldingCard deal={deal} />
     </Calculator>
   );
 }

@@ -2,12 +2,40 @@
 
 import { CalendarDays, CreditCard, HandCoins, Handshake, House, Target } from "lucide-react";
 import type { ReactNode } from "react";
-import { extraLoanBasis, targetText, type Deal, type LoanBasis, type Num, type Numbers } from "@/lib/deal";
+import type { TermId } from "@/config/terms";
+import { positive } from "@/lib/calc";
+import { extraLoanBasis, targetText, type Deal, type LoanBasis, type Num, type NumberKey, type Numbers } from "@/lib/deal";
 import { formatMoney, formatPercent, formatRate } from "@/lib/format";
 import { useApp, useStore } from "@/lib/store";
 import { Card } from "./card";
 import { CalculatorLink } from "./calculator-link";
 import { DealNumber, DealSelect, DealText, NumberField } from "./fields";
+import { OPEN_TOOLS_EVENT } from "./tools-panel";
+
+/** Points, closing costs and fees are often a small part of a percent. The other percents never are. */
+const SMALL = 0.0025;
+const USUAL = 0.01;
+
+/**
+ * A percent field that asks about a likely typing mistake, such as 0.02 for 2 percent. It never changes a number
+ * by itself. A lender's percent below half is most likely the buyer's own share.
+ */
+function PercentField({ name, label, term, help, under = USUAL, lender }: { name: NumberKey; label: string; term?: TermId; help?: ReactNode; under?: number; lender?: boolean }) {
+  const value = useApp((app) => app.deal[name]) ?? 0;
+  const { updateDeal } = useStore();
+  const tiny = value > 0 && value < under;
+  const flipped = !tiny && Boolean(lender) && value > 0 && value < 0.5;
+  const better = Number((tiny ? value * 100 : 1 - value).toPrecision(12));
+  const warning = (tiny || flipped) && (
+    <>
+      {tiny ? `This is ${formatRate(value)}. Did you mean ${formatRate(better)}?` : `This is the lender's part. If you pay ${formatRate(value)}, type ${formatRate(better)}.`}{" "}
+      <button type="button" className="link-button" onClick={() => updateDeal({ [name]: better })}>
+        Use {formatRate(better)}
+      </button>
+    </>
+  );
+  return <DealNumber name={name} label={label} term={term} kind="percent" help={warning || help} />;
+}
 
 /** The groups of fields. More than one calculator uses most of them, always with the same numbers. */
 interface Props {
@@ -29,32 +57,53 @@ function RehabCost({ deal, numbers: { rehab, result } }: Props) {
   const round = useApp((app) => app.round);
   const { updateDeal } = useStore();
   const fromList = deal.rehabFrom === "list";
-  const each = deal.sqft && result.rehab > 0 ? ` ${formatMoney(result.rehab / deal.sqft)} per square foot.` : "";
+  // Before the cushion, because that is how a contractor's price per square foot is quoted.
+  const work = fromList ? rehab.beforeCushion : positive(deal.rehabCost);
+  const each = deal.sqft && work > 0 ? ` ${formatMoney(work / deal.sqft)} per square foot.` : "";
   return (
-    <NumberField
-      key={round}
-      id="rehabCost"
-      label="Rehab cost"
-      term="rehab"
-      kind="money"
-      value={fromList ? Math.round(rehab.total) : deal.rehabCost}
-      onChange={(rehabCost) => updateDeal({ rehabCost, rehabFrom: "total" })}
-      help={
-        fromList ? (
-          <>
-            From your <CalculatorLink path="/rehab">Rehab estimator</CalculatorLink>.{each}
-          </>
-        ) : rehab.total > 0 ? (
-          <button type="button" className="link-button" onClick={() => updateDeal({ rehabFrom: "list" })}>
-            Use {formatMoney(rehab.total)} from the Rehab estimator
-          </button>
-        ) : (
-          <>
-            {each || "Not sure?"} <CalculatorLink path="/rehab">Add it up item by item</CalculatorLink>
-          </>
-        )
-      }
-    />
+    <>
+      <NumberField
+        key={round}
+        id="rehabCost"
+        label="Rehab cost"
+        term="rehab"
+        kind="money"
+        value={fromList ? Math.round(rehab.total) : deal.rehabCost}
+        onChange={(rehabCost) => updateDeal({ rehabCost, rehabFrom: "total" })}
+        help={
+          fromList ? (
+            <>
+              From your <CalculatorLink path="/rehab">Rehab estimator</CalculatorLink>.{each}
+            </>
+          ) : rehab.total > 0 ? (
+            <button type="button" className="link-button" onClick={() => updateDeal({ rehabFrom: "list" })}>
+              Use {formatMoney(rehab.total)} from the Rehab estimator
+            </button>
+          ) : (
+            <>
+              {each || "Not sure?"} <CalculatorLink path="/rehab">Add it up item by item</CalculatorLink>
+            </>
+          )
+        }
+      />
+      {deal.rehabFrom === "total" && (
+        <div className="span-all">
+          <label className="checkbox-label">
+            <input
+              type="checkbox"
+              checked={positive(deal.addCushion) > 0}
+              onChange={(e) => updateDeal({ addCushion: e.target.checked ? 1 : 0 })}
+            />
+            Add a cushion for surprises
+          </label>
+          {positive(deal.addCushion) > 0 && positive(deal.rehabCost) > 0 && (
+            <p className="help">
+              {formatMoney(deal.rehabCost ?? 0)} + {formatRate(positive(deal.cushionPct))} cushion = {formatMoney(result.rehab)}
+            </p>
+          )}
+        </div>
+      )}
+    </>
   );
 }
 
@@ -64,7 +113,15 @@ export function PropertyCard({ deal, numbers, short }: Props & { short?: boolean
     <Card title={short ? "Property details" : "Property information"} icon={House}>
       <div className="fields">
         {!short && <DealText name="address" label="Property address" autoComplete="street-address" wide />}
-        <DealNumber name="arv" label="After repair value (ARV)" term="arv" kind="money" />
+        <DealNumber name="arv" label="After repair value (ARV)" term="arv" kind="money" help={
+          <button
+            type="button"
+            className="link-button"
+            onClick={() => window.dispatchEvent(new CustomEvent(OPEN_TOOLS_EVENT, { detail: { group: "arv" } }))}
+          >
+            How to find the ARV
+          </button>
+        } />
         <DealNumber
           name="purchasePrice"
           label="Purchase price"
@@ -77,7 +134,7 @@ export function PropertyCard({ deal, numbers, short }: Props & { short?: boolean
           }
         />
         <RehabCost deal={deal} numbers={numbers} />
-        <DealNumber name="months" label="Months held" term="months" unit="months" />
+        <DealNumber name="months" label="Months held" term="months" unit="months" help="A full gut usually takes 4 to 5 months of work, 1 to 2 on the market and 1 to close." />
       </div>
       {!short && (
         <More label="More about the property (optional)">
@@ -111,6 +168,7 @@ const bases: { value: LoanBasis; label: string }[] = [
   { value: "arv", label: "Percent of after repair value" },
   { value: "purchasePrice", label: "Percent of purchase price" },
   { value: "amount", label: "A set dollar amount" },
+  { value: "approved", label: "What the lender approved" },
   { value: "none", label: "No loan, all cash" },
 ];
 const percentOf = {
@@ -141,6 +199,7 @@ function LoanAmount({ deal, numbers: { result } }: Props) {
 
 export function LoanCard({ deal, numbers }: Props) {
   const { loanBasis } = deal;
+  const extensionApplies = deal.loanLength !== null && positive(deal.months) > positive(deal.loanLength) && positive(deal.extensionFeePct) > 0;
   const extraPercent = percentOf[extraLoanBasis(loanBasis)];
   // It only changes the numbers when interest is charged on money drawn, so that is when it is in plain sight.
   const rehabMonths = <DealNumber name="rehabMonths" label="How long the rehab takes" term="rehabMonths" unit="months" />;
@@ -152,23 +211,30 @@ export function LoanCard({ deal, numbers }: Props) {
           label="Loan is based on"
           term="loanBasis"
           options={bases}
-          wide={loanBasis === "purchaseAndRehab" || loanBasis === "none"}
+          wide={loanBasis === "purchaseAndRehab" || loanBasis === "none" || loanBasis === "approved"}
         />
         {loanBasis !== "none" && (
           <>
             {loanBasis === "purchaseAndRehab" ? (
               <>
-                <DealNumber name="purchaseLoanPct" label="Lender pays, percent of price" kind="percent" help={youPay(deal.purchaseLoanPct)} />
-                <DealNumber name="rehabLoanPct" label="Lender pays, percent of rehab" kind="percent" help={youPay(deal.rehabLoanPct)} />
+                <PercentField name="purchaseLoanPct" label="Lender pays, percent of price" lender help={youPay(deal.purchaseLoanPct)} />
+                <PercentField name="rehabLoanPct" label="Lender pays, percent of rehab" lender help={youPay(deal.rehabLoanPct)} />
               </>
             ) : loanBasis === "amount" ? (
               <DealNumber name="loanAmount" label="Loan amount" kind="money" />
+            ) : loanBasis === "approved" ? (
+              <>
+                <DealNumber name="approvedPurchaseLoan" label="Lender approved, for the house" kind="money" />
+                <DealNumber name="approvedRehabLoan" label="Lender approved, for the rehab" kind="money" />
+              </>
             ) : (
-              <DealNumber name="loanPct" label={percentOf[loanBasis]} kind="percent" />
+              <PercentField name="loanPct" label={percentOf[loanBasis as keyof typeof percentOf] ?? "Percent"} />
             )}
-            <DealNumber name="maxPctOfArv" label="Max loan, percent of ARV" term="arvLimit" kind="percent" />
-            <DealNumber name="pointsPct" label="Points" term="points" kind="percent" />
-            <DealNumber name="annualRate" label="Interest rate, per year" term="interestRate" kind="percent" />
+            {loanBasis !== "approved" && (
+              <PercentField name="maxPctOfArv" label="Max loan, percent of ARV" term="arvLimit" />
+            )}
+            <PercentField name="pointsPct" label="Points" term="points" under={SMALL} />
+            <PercentField name="annualRate" label="Interest rate, per year" term="interestRate" />
             <DealSelect
               name="interestOn"
               label="Interest is charged on"
@@ -179,8 +245,26 @@ export function LoanCard({ deal, numbers }: Props) {
               ]}
             />
             {deal.interestOn === "drawn" && rehabMonths}
-            <DealNumber name="draws" label="Number of rehab draws" term="draws" />
+            <DealNumber
+              name="draws"
+              label="Number of rehab draws"
+              term="draws"
+              help={deal.interestOn === "drawn" && positive(deal.draws) < 1 ? "Add the number of draws. Until then, interest is on the full loan." : undefined}
+            />
             <DealNumber name="feePerDraw" label="Fee for each draw" term="drawFee" kind="money" />
+            <DealNumber name="loanLength" label="Loan length" unit="months" />
+            <PercentField name="extensionFeePct" label="Extension fee, percent of the loan" under={SMALL} />
+            {extensionApplies && (() => {
+              const extraMonths = (deal.months ?? 0) - (deal.loanLength ?? 0);
+              return (
+                <p className="help span-all">
+                  You plan to hold this {numbers.result.months} months and the loan is due at {deal.loanLength} months.{" "}
+                  {extraMonths > 1 ? `${extraMonths} extra months add` : "One extra month adds"} about{" "}
+                  {formatMoney(numbers.result.extensionFee)} in extension fees, on top of interest.{" "}
+                  Ask your lender how theirs works.
+                </p>
+              );
+            })()}
           </>
         )}
       </div>
@@ -203,12 +287,23 @@ export function LoanCard({ deal, numbers }: Props) {
   );
 }
 
-export function HoldingCard() {
+export function HoldingCard({ deal }: { deal: Deal }) {
+  const { updateDeal } = useStore();
   return (
     <Card title="Holding costs" icon={CalendarDays} term="holding">
       <div className="fields fields-three">
         <DealNumber name="taxesPerYear" label="Property taxes, yearly" term="propertyTaxes" kind="money" />
         <DealNumber name="insurancePerYear" label="Insurance, yearly" term="insurance" kind="money" />
+        <div className="span-all">
+          <label className="checkbox-label">
+            <input
+              type="checkbox"
+              checked={positive(deal.insuranceAtClosing) > 0}
+              onChange={(e) => updateDeal({ insuranceAtClosing: e.target.checked ? 1 : 0 })}
+            />
+            First 6 months are paid at closing
+          </label>
+        </div>
         <DealNumber name="hoaPerMonth" label="HOA, monthly" term="hoa" kind="money" />
         <DealNumber name="gasPerMonth" label="Gas, monthly" kind="money" />
         <DealNumber name="waterPerMonth" label="Water, monthly" kind="money" />
@@ -225,7 +320,7 @@ export function BuyingCard() {
     <Card title="Buying costs" icon={HandCoins} term="buyingCosts">
       <div className="fields fields-three">
         <DealNumber name="titleFixed" label="Title, set fee" term="title" kind="money" />
-        <DealNumber name="titlePct" label="Title and closing, percent" kind="percent" />
+        <PercentField name="titlePct" label="Title and closing, percent" under={SMALL} />
         <DealSelect
           name="titleBase"
           label="Percent is of the"
@@ -247,10 +342,10 @@ export function SellingCard() {
   return (
     <Card title="Selling costs" icon={Handshake} term="sellingCosts">
       <div className="fields fields-three">
-        <DealNumber name="agentPct" label="Agent fees" term="agentFees" kind="percent" />
-        <DealNumber name="concessionPct" label="Concessions" term="concessions" kind="percent" />
-        <DealNumber name="transferPct" label="Transfer fees" term="transfer" kind="percent" />
-        <DealNumber name="staging" label="Staging" term="staging" kind="money" />
+        <PercentField name="agentPct" label="Agent fees" term="agentFees" />
+        <PercentField name="concessionPct" label="Concessions" term="concessions" under={SMALL} />
+        <PercentField name="transferPct" label="Transfer fees" term="transfer" under={SMALL} />
+        <DealNumber name="staging" label="Staging" term="staging" kind="money" help="Usually $3,000 to $4,000" />
         <DealNumber name="marketing" label="Marketing" kind="money" />
         <DealNumber name="warranty" label="Home warranty" term="warranty" kind="money" />
         <DealNumber name="sellingEscrow" label="Escrow or attorney" kind="money" />
@@ -275,12 +370,18 @@ export function MaxOfferCard({ deal, numbers: { result, target, maxOffer, atMaxO
           options={[
             { value: "returnOnCost", label: "A return on total cost" },
             { value: "profit", label: "A dollar profit" },
+            { value: "salePrice", label: "A percent of the sale price" },
           ]}
         />
         {deal.targetKind === "profit" ? (
           <DealNumber name="targetProfit" label="Target profit" kind="money" />
         ) : (
-          <DealNumber name="targetReturn" label="Target return" term="returnOnCost" kind="percent" />
+          <PercentField
+            name="targetReturn"
+            label={deal.targetKind === "salePrice" ? "Percent of the sale price" : "Target return"}
+            term={deal.targetKind === "salePrice" ? "target" : "returnOnCost"}
+            help={deal.targetKind === "salePrice" ? "Your profit must be this percent of the sale price." : undefined}
+          />
         )}
       </div>
       {maxOffer === null || atMaxOffer === null ? (

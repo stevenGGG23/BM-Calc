@@ -1,3 +1,4 @@
+import { checklist } from "@/config/checklist";
 import type { TermId } from "@/config/terms";
 import { calcFlip, positive, type FlipResult } from "./calc";
 import { extraLoanBasis, targetText, type Deal, type Numbers } from "./deal";
@@ -97,6 +98,7 @@ export function closingTable({ result }: Numbers): Table {
       row("Loan points", result.points, "points"),
       ...rowIfUsed("Other lender fees", result.otherLoanCosts, "lenderFees"),
       row("Title, escrow and buying costs", result.buying),
+      ...rowIfUsed("Builder's insurance, first 6 months", result.insuranceAtClosing),
       total("Total at closing", result.cashAtClosing),
     ],
   };
@@ -108,9 +110,10 @@ export function afterClosingTable({ result }: Numbers): Table {
     total: money(result.cashDuringJob),
     rows: [
       row("Rehab not covered by the loan", result.rehabNotCovered),
-      row("Holding costs", result.holding, "holding"),
+      row("Holding costs", result.holding - result.insuranceAtClosing, "holding"),
       row("Interest", result.interest),
       row("Rehab draw fees", result.drawFees, "drawFee"),
+      ...rowIfUsed("Extension fee", result.extensionFee),
       row("Staging and marketing", result.preSale),
       total("Total after closing", result.cashDuringJob),
     ],
@@ -232,6 +235,7 @@ export function financingTable({ result }: Numbers): Table {
     rows: [
       ...(rows.length > 0 ? rows : [{ label: "No loan. Everything is paid in cash.", values: [""] }]),
       ...rowIfUsed("Rehab draw fees", result.drawFees, "drawFee"),
+      ...rowIfUsed("Extension fee", result.extensionFee),
       ...rowIfUsed("Other lender fees", result.otherLoanCosts, "lenderFees"),
       total("Total financing costs", result.loanCosts),
     ],
@@ -367,6 +371,7 @@ export function workingTable(deal: Deal, { input, result, target, maxOffer, reha
     arv: `${rate(deal.loanPct)} of the ${baseText.arv}`,
     purchasePrice: `${rate(deal.loanPct)} of the ${baseText.purchasePrice}`,
     amount: "The amount you typed in",
+    approved: "What the lender approved",
     none: "Paid in cash",
   }[deal.loanBasis];
   const limits = {
@@ -401,7 +406,9 @@ export function workingTable(deal: Deal, { input, result, target, maxOffer, reha
         "Rehab",
         deal.rehabFrom === "list"
           ? `${money(rehab.beforeCushion)} on the Rehab estimator + ${rate(deal.cushionPct)} cushion`
-          : "The total you typed in",
+          : positive(deal.addCushion) > 0
+            ? `${money(positive(deal.rehabCost))} + ${rate(deal.cushionPct)} cushion`
+            : "The total you typed in",
         money(result.rehab),
       ),
       ...loans,
@@ -410,7 +417,7 @@ export function workingTable(deal: Deal, { input, result, target, maxOffer, reha
         : []),
       step(
         "Financing costs",
-        add([["Points", result.points], ["interest", result.interest], ["draw fees", result.drawFees], ["other lender fees", result.otherLoanCosts]]),
+        add([["Points", result.points], ["interest", result.interest], ["draw fees", result.drawFees], ["extension fee", result.extensionFee], ["other lender fees", result.otherLoanCosts]]),
         money(result.loanCosts),
       ),
       step("Holding costs", `${money(result.holdingPerMonth)} a month x ${months}`, money(result.holding)),
@@ -439,16 +446,17 @@ export function workingTable(deal: Deal, { input, result, target, maxOffer, reha
       ),
       step(
         "Cash at closing",
-        add([["Down payment", result.downPayment], ["points", result.points], ["lender fees", result.otherLoanCosts], ["buying costs", result.buying]]),
+        add([["Down payment", result.downPayment], ["points", result.points], ["lender fees", result.otherLoanCosts], ["buying costs", result.buying], ["insurance at closing", result.insuranceAtClosing]]),
         money(result.cashAtClosing),
       ),
       step(
         "Cash after closing",
         add([
           ["Rehab not covered", result.rehabNotCovered],
-          ["holding", result.holding],
+          ["holding", result.holding - result.insuranceAtClosing],
           ["interest", result.interest],
           ["draw fees", result.drawFees],
+          ["extension fee", result.extensionFee],
           ["staging and marketing", result.preSale],
         ]),
         money(result.cashDuringJob),
@@ -469,6 +477,13 @@ export function workingTable(deal: Deal, { input, result, target, maxOffer, reha
 }
 
 /** Every stage of the job, with the day it was done. */
+/** The "Before you offer" checklist, or null when nobody has filled in any of it. */
+export function checklistTable(deal: Deal): Table | null {
+  if (checklist.every(({ field }) => deal[field] === "")) return null;
+  const words = { "": "Not checked", good: "Good", problem: "Problem" };
+  return { title: "Before you offer", rows: checklist.map(({ field, label }) => ({ label, values: [words[deal[field]]] })) };
+}
+
 export function progressTable(stages: Stage[]): Table {
   return {
     title: "Progress",

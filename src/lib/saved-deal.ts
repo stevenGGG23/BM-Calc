@@ -28,6 +28,7 @@ const blankDeal: Deal = {
   rehabCost: null,
   rehabItems: {},
   cushionPct: null,
+  addCushion: null,
   taxesPerYear: null,
   insurancePerYear: null,
   hoaPerMonth: null,
@@ -55,6 +56,11 @@ const blankDeal: Deal = {
   thirdPointsPct: null,
   thirdRate: null,
   lenderFees: null,
+  approvedPurchaseLoan: null,
+  approvedRehabLoan: null,
+  loanLength: null,
+  extensionFeePct: null,
+  insuranceAtClosing: null,
   titleFixed: null,
   titlePct: null,
   titleBase: "purchasePrice",
@@ -70,6 +76,14 @@ const blankDeal: Deal = {
   sellingEscrow: null,
   sellingRecording: null,
   otherSelling: null,
+  checkFloodZone: "",
+  checkHistoric: "",
+  checkRoad: "",
+  checkStructure: "",
+  checkSqft: "",
+  checkComps: "",
+  checkWalked: "",
+  checkLender: "",
   targetKind: "returnOnCost",
   targetReturn: null,
   targetProfit: null,
@@ -94,6 +108,12 @@ export function isBlank({ arv, purchasePrice, rehabCost, rehabItems }: Deal): bo
   return [arv, purchasePrice, rehabCost, ...Object.values(rehabItems)].every((value) => value === null);
 }
 
+/** At least one checklist item has been marked. */
+export function checklistFilled(deal: Deal): boolean {
+  const fields = ["checkFloodZone", "checkHistoric", "checkRoad", "checkStructure", "checkSqft", "checkComps", "checkWalked", "checkLender"] as const;
+  return fields.some((f) => deal[f] !== "");
+}
+
 // ---------------------------------------------------------------- reading back
 
 /** The allowed answers for each field that is a choice. The first one is used when the saved one makes no sense. */
@@ -103,7 +123,15 @@ const choices: Partial<Record<keyof Deal, readonly string[]>> = {
   loanBasis: loanBases,
   interestOn: ["full", "drawn"],
   titleBase: ["purchasePrice", "loanAmount"],
-  targetKind: ["returnOnCost", "profit"],
+  targetKind: ["returnOnCost", "profit", "salePrice"],
+  checkFloodZone: ["", "good", "problem"],
+  checkHistoric: ["", "good", "problem"],
+  checkRoad: ["", "good", "problem"],
+  checkStructure: ["", "good", "problem"],
+  checkSqft: ["", "good", "problem"],
+  checkComps: ["", "good", "problem"],
+  checkWalked: ["", "good", "problem"],
+  checkLender: ["", "good", "problem"],
 };
 const longest: Partial<Record<keyof Deal, number>> = { closingDate: 10, notes: 2_000 };
 

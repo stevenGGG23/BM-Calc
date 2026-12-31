@@ -12,6 +12,8 @@ test("every tab shows the same house, the same percents and the same loan", asyn
     "After repair value (ARV)": "250,000", "Purchase price": "120,000", "Rehab cost": "55,000",
     "Lender pays, percent of price": "90", "Lender pays, percent of rehab": "90", "Max loan, percent of ARV": "67.5",
   });
+  // Turn off the cushion so the 55,000 rehab is used as-is (90% × 55k = 49,500, not 90% × 60.5k).
+  await page.getByLabel("Add a cushion for surprises").uncheck();
   // 90 percent of 120,000 and of 55,000.
   await expect(tile(page, "Total loan")).toHaveText("$157,500");
   const cash = await tile(page, "Cash needed").innerText();
@@ -39,6 +41,7 @@ test("every tab shows the same house, the same percents and the same loan", asyn
 test("says whose percent it is, and when the lender's limit applies", async ({ page }) => {
   await open(page, "/out-of-pocket");
   await typeHouse(page, { "Purchase price": "325000", "After repair value (ARV)": "500000", "Rehab cost": "145000", "Max loan, percent of ARV": "65" });
+  await page.getByLabel("Add a cushion for surprises").uncheck();
   await expect(page.getByText("You pay the other 10%")).toBeVisible();
   await expect(page.getByText(/so you cover \$32,500 of the price and \$112,500 of the rehab/)).toBeVisible();
   await field(page, "Cash we have (optional)").fill("100,000");

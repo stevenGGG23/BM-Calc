@@ -44,12 +44,13 @@ describe("showing numbers and dates", () => {
 
 describe("rehab", () => {
   const listed: Deal = { ...newDeal(), rehabFrom: "list", rehabItems: { roof: 12_500, cabinets: 14_000 }, rehabCost: 999 };
-  it("adds the cushion to the list, and never to a typed total", () => {
+  it("adds the cushion to the list; to a typed total only when addCushion is set", () => {
     expect(rehabTotal(listed)).toBeCloseTo(29_150, 6);
-    expect(rehabTotal({ ...listed, rehabFrom: "total" })).toBe(999);
+    expect(rehabTotal({ ...listed, rehabFrom: "total", addCushion: null })).toBe(999);
+    expect(rehabTotal({ ...listed, rehabFrom: "total" })).toBeCloseTo(999 * 1.1, 6);
   });
   it("says so when the list is not the number in use", () => {
-    const deal: Deal = { ...listed, rehabFrom: "total" };
+    const deal: Deal = { ...listed, rehabFrom: "total", addCushion: null };
     expect(tables.rehabTable(deal, dealNumbers(deal)).note).toContain("$999");
     expect(tables.rehabTable(listed, dealNumbers(listed)).note).toBeUndefined();
   });

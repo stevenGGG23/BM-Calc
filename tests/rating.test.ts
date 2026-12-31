@@ -85,7 +85,7 @@ describe("the map of the money", () => {
         const { lender, you, sale, owedAtSale } = moneyPath(result);
         expect(lender.buying + lender.rehab).toBeCloseTo(result.loan, 4);
         expect(you.buying + you.rehab + you.holding).toBeCloseTo(result.cashNeeded, 4);
-        expect(lender.buying + you.buying).toBeCloseTo(result.purchasePrice + result.points + result.otherLoanCosts + result.buying, 4);
+        expect(lender.buying + you.buying).toBeCloseTo(result.purchasePrice + result.points + result.otherLoanCosts + result.buying + result.insuranceAtClosing, 4);
         expect(lender.rehab + you.rehab).toBeCloseTo(result.rehab + result.drawFees, 4);
         const paidOut = sale.sellingCosts + sale.loanPaidBack + sale.cashBack + Math.max(0, sale.profit) - owedAtSale;
         expect(paidOut).toBeCloseTo(result.arv, 4);

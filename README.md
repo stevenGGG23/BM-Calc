@@ -4,7 +4,7 @@ A private tool for students of a paid course. Four calculators for working out a
 
 | Page | What it answers |
 |---|---|
-| Flip calculator (`/`) | What is the profit, how much cash does it take, and what is the most to pay? |
+| Flip calculator (`/`) | What is the profit, how much cash does it take, and what is the most to pay? Includes a before-you-offer checklist. |
 | Rehab estimator (`/rehab`) | What will the repairs cost, item by item? |
 | Cash to close (`/cash-to-close`) | How much money is needed on closing day, and how much after it? |
 | Out of pocket (`/out-of-pocket`) | How much of our own cash goes in before the loan covers it? Same house and same math as the others. |
@@ -87,6 +87,9 @@ GitHub runs all of these on every push. See `.github/workflows/ci.yml`.
 | The words behind the "i" buttons | `src/config/terms.ts` |
 | What counts as green, orange or red | `src/lib/rating.ts`, and `ringMeaning` in `src/config/terms.ts` |
 | Storage limits and the 70 percent warning | `src/config/plans.ts` |
+| The links in the Tools panel | `src/config/links.ts` |
+| The "Before you offer" checklist | `src/config/checklist.ts` |
+| The sq ft rehab rates | `src/config/rehab-rates.ts` |
 | Logo | Replace the files in `public/logo`, keep their names, then run `npm run images` to remake the browser icons and link preview. If the new logo is wider or narrower, change its width in `src/config/brand.ts` too |
 
 ## How it is built

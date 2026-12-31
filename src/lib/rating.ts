@@ -19,10 +19,12 @@ export const levelColors: Record<Level, { strong: string; tint: string }> = {
 const OKAY = 2 / 3;
 
 /** What was made, as a share of the target. 1 means the target is reached exactly. Null when there is no target. */
-function shareOfTarget({ profit, returnOnCost }: FlipResult, { kind, value }: Target): number | null {
+function shareOfTarget(result: FlipResult, { kind, value }: Target): number | null {
   if (value <= 0) return null;
   // Rounded, so a price set to the max offer never misses its own target by a hair.
-  return Number(((kind === "profit" ? profit : (returnOnCost ?? 0)) / value).toFixed(3));
+  if (kind === "profit") return Number((result.profit / value).toFixed(3));
+  if (kind === "salePrice") return result.arv > 0 ? Number((result.profit / (value * result.arv)).toFixed(3)) : null;
+  return Number(((result.returnOnCost ?? 0) / value).toFixed(3));
 }
 
 /** The verdict on the whole flip. Null when there is nothing to compare it with. */
