@@ -116,7 +116,7 @@ describe("the example house", () => {
     expect([result.holding, result.buying, result.selling].map(Math.round)).toEqual([3_150, 2_875, 26_490]);
     expect(result.profit).toBeCloseTo(62_178.04, 2);
     expect(result.returnOnCost).toBeCloseTo(0.19025, 5);
-    expect([result.cashAtClosing, result.cashNeeded].map(Math.round)).toEqual([29_468, 47_582]);
+    expect([result.cashAtClosing, result.cashNeeded].map(Math.round)).toEqual([30_218, 47_582]);
     expect([maxOffer, rating?.words]).toEqual([215_700, "Good deal"]);
   });
   it("closes a month from today, and comes back the same when saved", () => {

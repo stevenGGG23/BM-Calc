@@ -97,7 +97,7 @@ export function PropertyCard({ deal, numbers, short }: Props & { short?: boolean
           }
         />
         <RehabCost deal={deal} numbers={numbers} />
-        <DealNumber name="months" label="Months held" term="months" unit="months" />
+        <DealNumber name="months" label="Months held" term="months" unit="months" help="A full gut usually takes 4 to 5 months of work, 1 to 2 on the market and 1 to close." />
       </div>
       {!short && (
         <More label="More about the property (optional)">
@@ -240,12 +240,23 @@ export function LoanCard({ deal, numbers }: Props) {
   );
 }
 
-export function HoldingCard() {
+export function HoldingCard({ deal }: { deal: Deal }) {
+  const { updateDeal } = useStore();
   return (
     <Card title="Holding costs" icon={CalendarDays} term="holding">
       <div className="fields fields-three">
         <DealNumber name="taxesPerYear" label="Property taxes, yearly" term="propertyTaxes" kind="money" />
         <DealNumber name="insurancePerYear" label="Insurance, yearly" term="insurance" kind="money" />
+        <div className="field span-all">
+          <label className="checkbox-label">
+            <input
+              type="checkbox"
+              checked={positive(deal.insuranceAtClosing) > 0}
+              onChange={(e) => updateDeal({ insuranceAtClosing: e.target.checked ? 1 : 0 })}
+            />
+            First 6 months are paid at closing
+          </label>
+        </div>
         <DealNumber name="hoaPerMonth" label="HOA, monthly" term="hoa" kind="money" />
         <DealNumber name="gasPerMonth" label="Gas, monthly" kind="money" />
         <DealNumber name="waterPerMonth" label="Water, monthly" kind="money" />
@@ -312,12 +323,18 @@ export function MaxOfferCard({ deal, numbers: { result, target, maxOffer, atMaxO
           options={[
             { value: "returnOnCost", label: "A return on total cost" },
             { value: "profit", label: "A dollar profit" },
+            { value: "salePrice", label: "A percent of the sale price" },
           ]}
         />
         {deal.targetKind === "profit" ? (
           <DealNumber name="targetProfit" label="Target profit" kind="money" />
         ) : (
-          <DealNumber name="targetReturn" label="Target return" term="returnOnCost" kind="percent" />
+          <DealNumber
+            name="targetReturn"
+            label={deal.targetKind === "salePrice" ? "Percent of the sale price" : "Target return"}
+            term="returnOnCost"
+            kind="percent"
+          />
         )}
       </div>
       {maxOffer === null || atMaxOffer === null ? (

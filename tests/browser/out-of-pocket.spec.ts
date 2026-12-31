@@ -12,6 +12,8 @@ test("every tab shows the same house, the same percents and the same loan", asyn
     "After repair value (ARV)": "250,000", "Purchase price": "120,000", "Rehab cost": "55,000",
     "Lender pays, percent of price": "90", "Lender pays, percent of rehab": "90", "Max loan, percent of ARV": "67.5",
   });
+  // Turn off the cushion so the 55,000 rehab is used as-is (90% × 55k = 49,500, not 90% × 60.5k).
+  await page.getByLabel("Add a cushion for surprises").uncheck();
   // 90 percent of 120,000 and of 55,000.
   await expect(tile(page, "Total loan")).toHaveText("$157,500");
   const cash = await tile(page, "Cash needed").innerText();

@@ -22,6 +22,8 @@ test("a whole flip: type it in, switch calculators, refresh, reopen, download", 
     ["Months held", "6"],
   ];
   for (const [label, value] of numbers) await field(page, label).fill(value);
+  // Turn off the cushion so the 210k rehab is used as-is.
+  await page.getByLabel("Add a cushion for surprises").uncheck();
   await field(page, "Loan is based on").selectOption({ label: "Percent of price plus rehab" });
   const rest: [string, string][] = [
     ["Percent of price plus rehab", "90"], ["Max loan, percent of ARV", ""], ["Points", "1.5"], ["Interest rate, per year", "13 %"],
@@ -30,11 +32,13 @@ test("a whole flip: type it in, switch calculators, refresh, reopen, download", 
   ];
   await field(page, "Percent is of the").selectOption({ label: "Price" });
   for (const [label, value] of rest) await field(page, label).fill(value);
+  // Turn off insurance at closing so it matches the original spreadsheet house numbers.
+  await page.getByLabel("First 6 months are paid at closing").uncheck();
   await expect(answer(page)).toHaveText("$44,170");
   await expect(page.getByRole("region", { name: "Results" })).toContainText("7.0% return, your target is 15%");
 
   await switchTo(page, /Cash to close/);
-  await expect(answer(page)).toHaveText("$49,040");
+  await expect(answer(page)).toHaveText("$49,040"); // insurance at closing is off
 
   await switchTo(page, /Rehab/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Rehab estimator");

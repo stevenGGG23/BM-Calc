@@ -18,7 +18,8 @@ export function moneyPath(result: FlipResult): MoneyPath {
     you: {
       buying: result.cashAtClosing,
       rehab: result.rehabNotCovered + result.drawFees,
-      holding: result.interest + result.holding + result.preSale,
+      // holding uses total holding minus the insurance prepaid at closing (already in buying), plus extension fee
+      holding: result.interest + result.holding - result.insuranceAtClosing + result.preSale + result.extensionFee,
     },
     sale: {
       // Staging and marketing are paid before the sale, so they are part of holding the house.

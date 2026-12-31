@@ -30,6 +30,7 @@ function house(roll: () => number): Deal {
     pointsPct: maybe(pct(0.04)), annualRate: maybe(pct(0.16)), interestOn: pick(["full", "drawn"] as const), draws: pick([null, 0, 1, 3, 5, 8]),
     feePerDraw: maybe(money(0, 400)), rehabMonths: pick([null, 2, 4, 12]), lenderFees: maybe(money(0, 3_000)),
     loanLength: pick([null, null, 5, 6, 8, 12]), extensionFeePct: maybe(pct(0.02)),
+    insuranceAtClosing: pick([null, null, 1]),
     secondPct: pick([null, null, 0.05, 0.1]), secondPointsPct: maybe(pct(0.03)), secondRate: maybe(pct(0.2)),
     thirdPct: pick([null, null, null, 0.05]), thirdPointsPct: maybe(pct(0.03)), thirdRate: maybe(pct(0.2)),
     taxesPerYear: maybe(money(0, 12_000)), insurancePerYear: maybe(money(0, 6_000)), hoaPerMonth: maybe(money(0, 300)), gasPerMonth: maybe(money(0, 200)),
@@ -38,7 +39,7 @@ function house(roll: () => number): Deal {
     recording: maybe(money(0, 300)), otherBuying: maybe(money(0, 2_000)),
     agentPct: maybe(pct(0.07)), concessionPct: maybe(pct(0.04)), transferPct: maybe(pct(0.01)), staging: maybe(money(0, 5_000)), marketing: maybe(money(0, 1_500)),
     warranty: maybe(money(0, 800)), sellingEscrow: maybe(money(0, 900)), sellingRecording: maybe(money(0, 200)), otherSelling: maybe(money(0, 2_000)),
-    targetKind: pick(["returnOnCost", "profit"] as const), targetReturn: pick([0.1, 0.15, 0.2]), targetProfit: pick([20_000, 60_000, 90_000]),
+    targetKind: pick(["returnOnCost", "profit", "salePrice"] as const), targetReturn: pick([0.1, 0.15, 0.2]), targetProfit: pick([20_000, 60_000, 90_000]),
   };
 }
 
@@ -110,14 +111,17 @@ describe("a second opinion", () => {
       const buying = v(d.titleFixed) + v(d.titlePct) * (d.titleBase === "loanAmount" ? r.loan : hand.price) + v(d.escrow) + v(d.recording) + v(d.otherBuying);
       const beforeSale = v(d.staging) + v(d.marketing);
       const fromSale = hand.arv * (v(d.agentPct) + v(d.concessionPct) + v(d.transferPct)) + v(d.warranty) + v(d.sellingEscrow) + v(d.sellingRecording) + v(d.otherSelling);
-      const extensionFee = d.loanLength !== null && hand.months > v(d.loanLength) ? r.loan * v(d.extensionFeePct) : 0;
+      const extensionFee = d.loanLength !== null && d.loanLength > 0 && hand.months > d.loanLength
+        ? r.loan * v(d.extensionFeePct) / d.loanLength * (hand.months - d.loanLength)
+        : 0;
+      const insAtClosing = v(d.insuranceAtClosing) > 0 ? v(d.insurancePerYear) / 12 * Math.min(6, hand.months) : 0;
       check("points", near(r.points, points), d);
       check("interest", near(r.interest, interest), d, `${r.interest} vs ${interest}`);
       check("extension fee", near(r.extensionFee, extensionFee), d, `${r.extensionFee} vs ${extensionFee}`);
       check("holding", near(r.holding, holding), d); check("buying", near(r.buying, buying), d); check("selling", near(r.selling, beforeSale + fromSale), d);
 
-      const closing = hand.price - r.purchaseLoan + points + lender + buying;
-      const after = hand.rehab - r.rehabLoan + interest + drawFees + holding + beforeSale + extensionFee;
+      const closing = hand.price - r.purchaseLoan + points + lender + buying + insAtClosing;
+      const after = hand.rehab - r.rehabLoan + interest + drawFees + holding - insAtClosing + beforeSale + extensionFee;
       check("cash at closing", near(r.cashAtClosing, closing), d);
       check("cash after closing", near(r.cashDuringJob, after), d);
       check("cash needed", near(r.cashNeeded, closing + after), d);
@@ -131,7 +135,11 @@ describe("a second opinion", () => {
       check("more months never help", whatIf.monthsLonger.profit <= r.profit + 0.005, d);
       check("what-if keeps the loan", near(whatIf.allThree.loan, r.loan), d);
       if (maxOffer !== null && atMaxOffer) {
-        const reaches = (x: typeof r) => (target.kind === "profit" ? x.profit >= target.value - 0.01 : x.profit >= target.value * x.totalCost - 0.01);
+        const reaches = (x: typeof r) => {
+          if (target.kind === "profit") return x.profit >= target.value - 0.01;
+          if (target.kind === "salePrice") return x.profit >= target.value * x.arv - 0.01;
+          return x.profit >= target.value * x.totalCost - 0.01;
+        };
         check("max offer reaches the target", maxOffer === 0 || reaches(atMaxOffer), d);
         const above = dealNumbers({ ...d, purchasePrice: maxOffer + 200 }).result;
         if (maxOffer + 200 < hand.arv && (above.drawFees > 0) === (atMaxOffer.drawFees > 0)) check("more than the max offer misses it", !reaches(above), d, String(maxOffer));

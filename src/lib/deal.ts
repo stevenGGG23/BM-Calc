@@ -81,8 +81,10 @@ export interface Deal {
   approvedRehabLoan: Num;
   /** Loan length in months. Null = no enforcement or warning. */
   loanLength: Num;
-  /** Extension fee as a percent of the loan when months > loanLength. Null/0 = no fee. */
+  /** Extension fee as a percent of the loan per extra month past loanLength, spread over loanLength months. Null/0 = no fee. */
   extensionFeePct: Num;
+  /** >0 = first min(6, months) months of insurance are prepaid at closing. Null = old save (off). */
+  insuranceAtClosing: Num;
 
   titleFixed: Num;
   titlePct: Num;
@@ -212,6 +214,7 @@ export function dealInput(deal: Deal): FlipInput {
     loans: loanInputs(deal),
     loanLength: deal.loanLength,
     extensionFeePct: n(deal.extensionFeePct),
+    insuranceAtClosing: n(deal.insuranceAtClosing),
     taxesPerYear: n(deal.taxesPerYear),
     insurancePerYear: n(deal.insurancePerYear),
     hoaPerMonth: n(deal.hoaPerMonth),
@@ -262,7 +265,9 @@ export function dealNumbers(deal: Deal): Numbers {
   const target: Target =
     deal.targetKind === "profit"
       ? { kind: "profit", value: positive(deal.targetProfit) }
-      : { kind: "returnOnCost", value: positive(deal.targetReturn) };
+      : deal.targetKind === "salePrice"
+        ? { kind: "salePrice", value: positive(deal.targetReturn) }
+        : { kind: "returnOnCost", value: positive(deal.targetReturn) };
   const exactOffer = calcMaxOffer(input, target);
   // Rounded down to an even hundred, so it is a number people would say out loud.
   const maxOffer = exactOffer === null ? null : Math.floor(exactOffer / 100) * 100;
@@ -284,9 +289,11 @@ export function dealNumbers(deal: Deal): Numbers {
   };
 }
 
-/** "15% return" or "$60,000 profit". */
+/** "15% return", "$60,000 profit", or "15% of the sale price". */
 export function targetText({ kind, value }: Target): string {
-  return kind === "profit" ? `${formatMoney(value)} profit` : `${formatRate(value)} return`;
+  if (kind === "profit") return `${formatMoney(value)} profit`;
+  if (kind === "salePrice") return `${formatRate(value)} of the sale price`;
+  return `${formatRate(value)} return`;
 }
 
 export interface FieldNote {

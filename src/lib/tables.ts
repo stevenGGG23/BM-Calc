@@ -97,6 +97,7 @@ export function closingTable({ result }: Numbers): Table {
       row("Loan points", result.points, "points"),
       ...rowIfUsed("Other lender fees", result.otherLoanCosts, "lenderFees"),
       row("Title, escrow and buying costs", result.buying),
+      ...rowIfUsed("Builder's insurance, first 6 months", result.insuranceAtClosing),
       total("Total at closing", result.cashAtClosing),
     ],
   };
@@ -108,7 +109,7 @@ export function afterClosingTable({ result }: Numbers): Table {
     total: money(result.cashDuringJob),
     rows: [
       row("Rehab not covered by the loan", result.rehabNotCovered),
-      row("Holding costs", result.holding, "holding"),
+      row("Holding costs", result.holding - result.insuranceAtClosing, "holding"),
       row("Interest", result.interest),
       row("Rehab draw fees", result.drawFees, "drawFee"),
       ...rowIfUsed("Extension fee", result.extensionFee),
@@ -457,14 +458,14 @@ export function workingTable(deal: Deal, { input, result, target, maxOffer, reha
       ),
       step(
         "Cash at closing",
-        add([["Down payment", result.downPayment], ["points", result.points], ["lender fees", result.otherLoanCosts], ["buying costs", result.buying]]),
+        add([["Down payment", result.downPayment], ["points", result.points], ["lender fees", result.otherLoanCosts], ["buying costs", result.buying], ["insurance at closing", result.insuranceAtClosing]]),
         money(result.cashAtClosing),
       ),
       step(
         "Cash after closing",
         add([
           ["Rehab not covered", result.rehabNotCovered],
-          ["holding", result.holding],
+          ["holding", result.holding - result.insuranceAtClosing],
           ["interest", result.interest],
           ["draw fees", result.drawFees],
           ["extension fee", result.extensionFee],

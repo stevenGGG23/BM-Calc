@@ -97,7 +97,7 @@ export function FlipCalculator() {
       <ChecklistCard />
       <PropertyCard deal={deal} numbers={numbers} />
       <LoanCard deal={deal} numbers={numbers} />
-      <HoldingCard />
+      <HoldingCard deal={deal} />
       <BuyingCard />
       <SellingCard />
       <MaxOfferCard deal={deal} numbers={numbers} />

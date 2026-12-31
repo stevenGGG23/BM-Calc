@@ -7,6 +7,7 @@ export const spreadsheetHouse: Deal = {
   ...newDeal(),
   addCushion: null,
   loanLength: null,
+  insuranceAtClosing: null,
   defaults: [],
   arv: 675_000,
   purchasePrice: 330_000,

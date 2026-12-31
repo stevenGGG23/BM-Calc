@@ -42,8 +42,10 @@ export interface FlipInput {
   loans: LoanInput[];
   /** Loan length in months. Null = no enforcement. */
   loanLength: number | null;
-  /** Extension fee as percent of the total loan when months > loanLength. */
+  /** Extension fee as percent of the loan per extra month past loanLength, spread over loanLength months. */
   extensionFeePct: number;
+  /** >0 = first min(6, months) months of insurance are paid at closing instead of month-by-month. */
+  insuranceAtClosing: number;
 
   taxesPerYear: number;
   insurancePerYear: number;
@@ -100,6 +102,8 @@ export interface FlipResult {
   extensionFee: number;
   /** Points, interest, draw fees and other lender costs together. */
   loanCosts: number;
+  /** Insurance prepaid at closing: insurancePerYear/12 × min(6, months) when insuranceAtClosing is on. */
+  insuranceAtClosing: number;
 
   holdingPerMonth: number;
   holding: number;
@@ -144,6 +148,7 @@ export const emptyFlip: FlipInput = {
   loans: [],
   loanLength: null,
   extensionFeePct: 0,
+  insuranceAtClosing: 0,
   taxesPerYear: 0,
   insurancePerYear: 0,
   hoaPerMonth: 0,
@@ -291,8 +296,8 @@ export function calcFlip(input: FlipInput, agreed?: AgreedLoan[]): FlipResult {
   const drawFees = sum(loans.map((l) => l.drawFees));
   const otherLoanCosts = sum(loans.map((l) => l.otherCosts));
   const extensionFee =
-    input.loanLength !== null && months > input.loanLength
-      ? loan * positive(input.extensionFeePct)
+    input.loanLength !== null && input.loanLength > 0 && months > input.loanLength
+      ? (loan * positive(input.extensionFeePct) / input.loanLength) * (months - input.loanLength)
       : 0;
   const loanCosts = points + interest + drawFees + otherLoanCosts + extensionFee;
 
@@ -321,8 +326,12 @@ export function calcFlip(input: FlipInput, agreed?: AgreedLoan[]): FlipResult {
 
   const downPayment = purchasePrice - purchaseLoan;
   const rehabNotCovered = rehab - rehabLoan;
-  const cashAtClosing = downPayment + points + otherLoanCosts + buying;
-  const cashDuringJob = rehabNotCovered + interest + drawFees + holding + preSale + extensionFee;
+  const insuranceAtClosing =
+    positive(input.insuranceAtClosing) > 0
+      ? (positive(input.insurancePerYear) / 12) * Math.min(6, months)
+      : 0;
+  const cashAtClosing = downPayment + points + otherLoanCosts + buying + insuranceAtClosing;
+  const cashDuringJob = rehabNotCovered + interest + drawFees + holding - insuranceAtClosing + preSale + extensionFee;
 
   const firstDraws = input.loans.map((terms, i) => {
     const draws = Math.floor(positive(terms.draws));
@@ -346,6 +355,7 @@ export function calcFlip(input: FlipInput, agreed?: AgreedLoan[]): FlipResult {
     otherLoanCosts,
     extensionFee,
     loanCosts,
+    insuranceAtClosing,
     holdingPerMonth,
     holding,
     buying,

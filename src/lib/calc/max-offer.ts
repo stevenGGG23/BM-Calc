@@ -1,8 +1,11 @@
 import { calcFlip, type FlipInput } from "./flip";
 import { positive } from "./number";
 
-/** What makes a deal worth doing: a return on total cost, or a dollar profit. */
-export type Target = { kind: "returnOnCost"; value: number } | { kind: "profit"; value: number };
+/** What makes a deal worth doing: a return on total cost, a dollar profit, or a percent of the sale price. */
+export type Target =
+  | { kind: "returnOnCost"; value: number }
+  | { kind: "profit"; value: number }
+  | { kind: "salePrice"; value: number };
 
 /**
  * The highest price that still meets the target, or null when no price does.
@@ -17,7 +20,9 @@ export function calcMaxOffer(input: FlipInput, target: Target): number | null {
   const goal = positive(target.value);
   const meetsTarget = (purchasePrice: number) => {
     const { profit, totalCost } = calcFlip({ ...input, purchasePrice });
-    return profit >= (target.kind === "returnOnCost" ? goal * totalCost : goal);
+    if (target.kind === "returnOnCost") return profit >= goal * totalCost;
+    if (target.kind === "salePrice") return profit >= goal * arv;
+    return profit >= goal;
   };
 
   if (!meetsTarget(0)) return null;

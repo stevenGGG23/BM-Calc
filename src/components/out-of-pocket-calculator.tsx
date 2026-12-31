@@ -208,7 +208,7 @@ export function OutOfPocketCalculator() {
       <PropertyCard deal={deal} numbers={numbers} short />
       <LoanCard deal={deal} numbers={numbers} />
       <BuyingCard />
-      <HoldingCard />
+      <HoldingCard deal={deal} />
     </Calculator>
   );
 }
