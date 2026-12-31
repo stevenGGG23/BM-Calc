@@ -111,6 +111,7 @@ export function afterClosingTable({ result }: Numbers): Table {
       row("Holding costs", result.holding, "holding"),
       row("Interest", result.interest),
       row("Rehab draw fees", result.drawFees, "drawFee"),
+      ...rowIfUsed("Extension fee", result.extensionFee),
       row("Staging and marketing", result.preSale),
       total("Total after closing", result.cashDuringJob),
     ],
@@ -232,6 +233,7 @@ export function financingTable({ result }: Numbers): Table {
     rows: [
       ...(rows.length > 0 ? rows : [{ label: "No loan. Everything is paid in cash.", values: [""] }]),
       ...rowIfUsed("Rehab draw fees", result.drawFees, "drawFee"),
+      ...rowIfUsed("Extension fee", result.extensionFee),
       ...rowIfUsed("Other lender fees", result.otherLoanCosts, "lenderFees"),
       total("Total financing costs", result.loanCosts),
     ],
@@ -302,16 +304,29 @@ export function sellingTable(deal: Deal, { result }: Numbers): Table {
 
 export function rehabTable(deal: Deal, { rehab, result }: Numbers): Table {
   const typedOver = deal.rehabFrom === "total" && rehab.total > 0 && result.rehab > 0;
+  const typedRows: TableRow[] =
+    deal.rehabFrom === "total"
+      ? positive(deal.addCushion) > 0
+        ? [
+            row("Before the cushion", positive(deal.rehabCost)),
+            row(`Cushion, ${formatRate(positive(deal.cushionPct))}`, result.rehab - positive(deal.rehabCost), "cushion"),
+            total("Final rehab amount", result.rehab),
+          ]
+        : [row("Typed total", result.rehab), total("Final rehab amount", result.rehab)]
+      : [];
   return {
     title: "Category breakdown",
     total: money(rehab.total),
     note: typedOver ? `The profit and cash numbers use ${money(result.rehab)} instead, the rehab cost typed on the Flip calculator.` : undefined,
-    rows: [
-      ...rehab.categories.map((category) => row(category.label, category.total)),
-      row("Before the cushion", rehab.beforeCushion),
-      row(`Cushion, ${formatRate(positive(deal.cushionPct))}`, rehab.cushion, "cushion"),
-      total("Final rehab amount", rehab.total),
-    ],
+    rows:
+      deal.rehabFrom === "total"
+        ? typedRows
+        : [
+            ...rehab.categories.map((category) => row(category.label, category.total)),
+            row("Before the cushion", rehab.beforeCushion),
+            row(`Cushion, ${formatRate(positive(deal.cushionPct))}`, rehab.cushion, "cushion"),
+            total("Final rehab amount", rehab.total),
+          ],
   };
 }
 
@@ -367,6 +382,7 @@ export function workingTable(deal: Deal, { input, result, target, maxOffer, reha
     arv: `${rate(deal.loanPct)} of the ${baseText.arv}`,
     purchasePrice: `${rate(deal.loanPct)} of the ${baseText.purchasePrice}`,
     amount: "The amount you typed in",
+    approved: "What the lender approved",
     none: "Paid in cash",
   }[deal.loanBasis];
   const limits = {
@@ -401,7 +417,9 @@ export function workingTable(deal: Deal, { input, result, target, maxOffer, reha
         "Rehab",
         deal.rehabFrom === "list"
           ? `${money(rehab.beforeCushion)} on the Rehab estimator + ${rate(deal.cushionPct)} cushion`
-          : "The total you typed in",
+          : positive(deal.addCushion) > 0
+            ? `${money(positive(deal.rehabCost))} + ${rate(deal.cushionPct)} cushion`
+            : "The total you typed in",
         money(result.rehab),
       ),
       ...loans,
@@ -410,7 +428,7 @@ export function workingTable(deal: Deal, { input, result, target, maxOffer, reha
         : []),
       step(
         "Financing costs",
-        add([["Points", result.points], ["interest", result.interest], ["draw fees", result.drawFees], ["other lender fees", result.otherLoanCosts]]),
+        add([["Points", result.points], ["interest", result.interest], ["draw fees", result.drawFees], ["extension fee", result.extensionFee], ["other lender fees", result.otherLoanCosts]]),
         money(result.loanCosts),
       ),
       step("Holding costs", `${money(result.holdingPerMonth)} a month x ${months}`, money(result.holding)),
@@ -449,6 +467,7 @@ export function workingTable(deal: Deal, { input, result, target, maxOffer, reha
           ["holding", result.holding],
           ["interest", result.interest],
           ["draw fees", result.drawFees],
+          ["extension fee", result.extensionFee],
           ["staging and marketing", result.preSale],
         ]),
         money(result.cashDuringJob),

@@ -31,6 +31,7 @@ import {
 } from "@/lib/tables";
 import { Calculator } from "./calculator";
 import { BuyingCard, HoldingCard, LoanCard, MaxOfferCard, PropertyCard, SellingCard } from "./cards";
+import { ChecklistCard } from "./checklist";
 import { AnswerCard, CostChecks, ResultTable, SaleBreakdown, Tiles } from "./results";
 
 export function FlipCalculator() {
@@ -93,6 +94,7 @@ export function FlipCalculator() {
         </>
       }
     >
+      <ChecklistCard />
       <PropertyCard deal={deal} numbers={numbers} />
       <LoanCard deal={deal} numbers={numbers} />
       <HoldingCard />

@@ -17,7 +17,9 @@ import { rateFlip, type Rating } from "./rating";
 /** A number field. Null means it was left blank. Percents are decimals. */
 export type Num = number | null;
 
-export const loanBases = ["purchaseAndRehab", "purchasePlusRehab", "arv", "purchasePrice", "amount", "none"] as const;
+export type CheckStatus = "" | "good" | "problem";
+
+export const loanBases = ["purchaseAndRehab", "purchasePlusRehab", "arv", "purchasePrice", "amount", "approved", "none"] as const;
 export type LoanBasis = (typeof loanBases)[number];
 
 /** Everything typed in. All three calculators share it, so a number only has to be entered once. */
@@ -43,6 +45,8 @@ export interface Deal {
   rehabCost: Num;
   rehabItems: Record<string, Num>;
   cushionPct: Num;
+  /** True (1) = add cushion to a typed total. Null = old save, treat as off. */
+  addCushion: Num;
 
   taxesPerYear: Num;
   insurancePerYear: Num;
@@ -72,6 +76,13 @@ export interface Deal {
   thirdPointsPct: Num;
   thirdRate: Num;
   lenderFees: Num;
+  /** "What the lender approved" loan inputs. */
+  approvedPurchaseLoan: Num;
+  approvedRehabLoan: Num;
+  /** Loan length in months. Null = no enforcement or warning. */
+  loanLength: Num;
+  /** Extension fee as a percent of the loan when months > loanLength. Null/0 = no fee. */
+  extensionFeePct: Num;
 
   titleFixed: Num;
   titlePct: Num;
@@ -89,6 +100,15 @@ export interface Deal {
   sellingEscrow: Num;
   sellingRecording: Num;
   otherSelling: Num;
+  /** Before-you-offer checklist. "" = not checked, "good" = good, "problem" = problem. */
+  checkFloodZone: CheckStatus;
+  checkHistoric: CheckStatus;
+  checkRoad: CheckStatus;
+  checkStructure: CheckStatus;
+  checkSqft: CheckStatus;
+  checkComps: CheckStatus;
+  checkWalked: CheckStatus;
+  checkLender: CheckStatus;
 
   targetKind: Target["kind"];
   targetReturn: Num;
@@ -124,7 +144,9 @@ export function rehabList(deal: Pick<Deal, "rehabItems" | "cushionPct">): RehabT
 
 /** The rehab cost every calculation uses. */
 export function rehabTotal(deal: Deal): number {
-  return deal.rehabFrom === "list" ? rehabList(deal).total : positive(deal.rehabCost);
+  if (deal.rehabFrom === "list") return rehabList(deal).total;
+  const base = positive(deal.rehabCost);
+  return positive(deal.addCushion) > 0 ? base * (1 + positive(deal.cushionPct)) : base;
 }
 
 function loanInputs(deal: Deal): LoanInput[] {
@@ -136,7 +158,9 @@ function loanInputs(deal: Deal): LoanInput[] {
       ? { basis: loanBasis, purchasePct: n(deal.purchaseLoanPct), rehabPct: n(deal.rehabLoanPct) }
       : loanBasis === "amount"
         ? { basis: loanBasis, amount: n(deal.loanAmount) }
-        : { basis: loanBasis, pct: n(deal.loanPct) };
+        : loanBasis === "approved"
+          ? { basis: "approved", approvedPurchase: n(deal.approvedPurchaseLoan), approvedRehab: n(deal.approvedRehabLoan) }
+          : { basis: loanBasis, pct: n(deal.loanPct) };
   const first: LoanInput = {
     size,
     maxPctOfArv: deal.maxPctOfArv,
@@ -176,6 +200,7 @@ export function extraLoanBasis(basis: LoanBasis): "arv" | "purchasePrice" | "pur
   return basis === "arv" || basis === "purchasePrice" ? basis : "purchasePlusRehab";
 }
 
+
 export function dealInput(deal: Deal): FlipInput {
   return {
     arv: n(deal.arv),
@@ -185,6 +210,8 @@ export function dealInput(deal: Deal): FlipInput {
     // Unless told otherwise, the work is taken to last as long as the house is held.
     rehabMonths: deal.rehabMonths ?? n(deal.months),
     loans: loanInputs(deal),
+    loanLength: deal.loanLength,
+    extensionFeePct: n(deal.extensionFeePct),
     taxesPerYear: n(deal.taxesPerYear),
     insurancePerYear: n(deal.insurancePerYear),
     hoaPerMonth: n(deal.hoaPerMonth),

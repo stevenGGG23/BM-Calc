@@ -8,6 +8,7 @@ import { newDeal } from "@/lib/saved-deal";
  */
 const base: Deal = {
   ...newDeal(),
+  addCushion: null, loanLength: null,
   arv: 825_000, purchasePrice: 325_000, rehabCost: 145_000, months: 7,
   purchaseLoanPct: 0.9, rehabLoanPct: 1, maxPctOfArv: 0.65, pointsPct: 0.02, annualRate: 0.13,
   titlePct: 0.02, titleBase: "loanAmount", draws: null, feePerDraw: null,
@@ -59,7 +60,7 @@ describe("the numbers line up for every mix of percents", () => {
           for (const rehabLoanPct of [0, 0.1, 0.9, 1])
             for (const maxPctOfArv of [null, 0.65, 0.675, 0.7])
               for (const more of [{}, { interestOn: "drawn", rehabMonths: 4 }, { secondPct: 0.05, secondRate: 0.12, secondPointsPct: 0.01, taxesPerYear: 1_999, staging: 1_800 }] as Partial<Deal>[])
-                cases.push({ ...newDeal(), arv, purchasePrice, rehabCost, purchaseLoanPct, rehabLoanPct, maxPctOfArv, ...more });
+                cases.push({ ...newDeal(), addCushion: null, loanLength: null, arv, purchasePrice, rehabCost, purchaseLoanPct, rehabLoanPct, maxPctOfArv, ...more });
 
   it(`${cases.length} houses`, () => {
     const cents = (a: number, b: number) => Math.abs(a - b) < 0.01;
@@ -81,5 +82,58 @@ describe("the numbers line up for every mix of percents", () => {
       const wrong = Object.entries(problems).filter(([, bad]) => bad).map(([name]) => name);
       expect(wrong, JSON.stringify({ arv: deal.arv, price: deal.purchasePrice, rehab: deal.rehabCost, p: deal.purchaseLoanPct, r: deal.rehabLoanPct, max: deal.maxPctOfArv })).toEqual([]);
     }
+  });
+});
+
+describe("rehab cushion on a typed total", () => {
+  it("adds cushion when addCushion is 1", () => {
+    const deal: Deal = { ...newDeal(), purchasePrice: 120_000, rehabCost: 55_000, arv: 250_000,
+      purchaseLoanPct: 0.9, rehabLoanPct: 0.9, maxPctOfArv: 0.675, loanLength: null,
+      addCushion: 1, cushionPct: 0.1 };
+    const r = dealNumbers(deal).result;
+    near(r.rehab, 60_500);
+    near(r.loan, 162_450);
+  });
+  it("no cushion when addCushion is null", () => {
+    const deal: Deal = { ...newDeal(), purchasePrice: 120_000, rehabCost: 55_000, arv: 250_000,
+      purchaseLoanPct: 0.9, rehabLoanPct: 0.9, maxPctOfArv: 0.675, loanLength: null,
+      addCushion: null };
+    const r = dealNumbers(deal).result;
+    near(r.rehab, 55_000);
+    near(r.loan, 157_500);
+  });
+});
+
+describe("approved loan amounts", () => {
+  it("approved: loan is min(approved, price) + min(approved, rehab)", () => {
+    const deal: Deal = { ...newDeal(), purchasePrice: 300_000, rehabCost: 150_000, addCushion: null,
+      loanBasis: "approved", approvedPurchaseLoan: 300_000, approvedRehabLoan: 100_000, loanLength: null };
+    const r = dealNumbers(deal).result;
+    near(r.loan, 400_000);
+    near(r.downPayment, 0);
+    near(r.rehabNotCovered, 50_000);
+  });
+  it("approved: loan is capped at the actual price", () => {
+    const deal: Deal = { ...newDeal(), purchasePrice: 280_000, rehabCost: 150_000, addCushion: null,
+      loanBasis: "approved", approvedPurchaseLoan: 300_000, approvedRehabLoan: 100_000, loanLength: null };
+    const r = dealNumbers(deal).result;
+    near(r.loan, 380_000);
+  });
+});
+
+describe("loan length and extension fee", () => {
+  it("adds the fee when months held exceeds loan length", () => {
+    const deal: Deal = { ...base, months: 8, loanLength: 6, extensionFeePct: 0.01 };
+    const r = dealNumbers(deal).result;
+    near(r.extensionFee, 4_375);
+    near(r.cashNeeded, r.cashAtClosing + r.cashDuringJob);
+  });
+  it("no fee when months equals loan length", () => {
+    const deal: Deal = { ...base, months: 6, loanLength: 6, extensionFeePct: 0.01 };
+    near(dealNumbers(deal).result.extensionFee, 0);
+  });
+  it("no fee when loanLength is null", () => {
+    const deal: Deal = { ...base, months: 8, loanLength: null };
+    near(dealNumbers(deal).result.extensionFee, 0);
   });
 });

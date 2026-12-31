@@ -115,6 +115,7 @@ describe("the spreadsheet", () => {
 /** The house in the photos of the black calculator. */
 const photographed: Deal = {
   ...newDeal(),
+  addCushion: null, loanLength: null,
   sqft: 1_000, arv: 526_000, purchasePrice: 241_000, rehabCost: 100_000, months: 3, taxesPerYear: 1_500, insurancePerYear: 2_100,
   loanBasis: "purchaseAndRehab", purchaseLoanPct: 0.9, rehabLoanPct: 1, maxPctOfArv: 0.65, pointsPct: 0.02, annualRate: 0.13,
   interestOn: "full", draws: 3, feePerDraw: 200, titleFixed: null, titlePct: 0.02, titleBase: "loanAmount", agentPct: 0.04, concessionPct: 0.02,

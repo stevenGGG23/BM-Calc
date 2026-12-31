@@ -2,6 +2,7 @@
 
 import { CalendarDays, CreditCard, HandCoins, Handshake, House, Target } from "lucide-react";
 import type { ReactNode } from "react";
+import { positive } from "@/lib/calc";
 import { extraLoanBasis, targetText, type Deal, type LoanBasis, type Num, type Numbers } from "@/lib/deal";
 import { formatMoney, formatPercent, formatRate } from "@/lib/format";
 import { useApp, useStore } from "@/lib/store";
@@ -31,30 +32,49 @@ function RehabCost({ deal, numbers: { rehab, result } }: Props) {
   const fromList = deal.rehabFrom === "list";
   const each = deal.sqft && result.rehab > 0 ? ` ${formatMoney(result.rehab / deal.sqft)} per square foot.` : "";
   return (
-    <NumberField
-      key={round}
-      id="rehabCost"
-      label="Rehab cost"
-      term="rehab"
-      kind="money"
-      value={fromList ? Math.round(rehab.total) : deal.rehabCost}
-      onChange={(rehabCost) => updateDeal({ rehabCost, rehabFrom: "total" })}
-      help={
-        fromList ? (
-          <>
-            From your <CalculatorLink path="/rehab">Rehab estimator</CalculatorLink>.{each}
-          </>
-        ) : rehab.total > 0 ? (
-          <button type="button" className="link-button" onClick={() => updateDeal({ rehabFrom: "list" })}>
-            Use {formatMoney(rehab.total)} from the Rehab estimator
-          </button>
-        ) : (
-          <>
-            {each || "Not sure?"} <CalculatorLink path="/rehab">Add it up item by item</CalculatorLink>
-          </>
-        )
-      }
-    />
+    <>
+      <NumberField
+        key={round}
+        id="rehabCost"
+        label="Rehab cost"
+        term="rehab"
+        kind="money"
+        value={fromList ? Math.round(rehab.total) : deal.rehabCost}
+        onChange={(rehabCost) => updateDeal({ rehabCost, rehabFrom: "total" })}
+        help={
+          fromList ? (
+            <>
+              From your <CalculatorLink path="/rehab">Rehab estimator</CalculatorLink>.{each}
+            </>
+          ) : rehab.total > 0 ? (
+            <button type="button" className="link-button" onClick={() => updateDeal({ rehabFrom: "list" })}>
+              Use {formatMoney(rehab.total)} from the Rehab estimator
+            </button>
+          ) : (
+            <>
+              {each || "Not sure?"} <CalculatorLink path="/rehab">Add it up item by item</CalculatorLink>
+            </>
+          )
+        }
+      />
+      {deal.rehabFrom === "total" && (
+        <div className="field span-all">
+          <label className="checkbox-label">
+            <input
+              type="checkbox"
+              checked={positive(deal.addCushion) > 0}
+              onChange={(e) => updateDeal({ addCushion: e.target.checked ? 1 : 0 })}
+            />
+            Add a cushion for surprises
+          </label>
+          {positive(deal.addCushion) > 0 && positive(deal.rehabCost) > 0 && (
+            <p className="help">
+              {formatMoney(deal.rehabCost ?? 0)} + {formatRate(positive(deal.cushionPct))} cushion = {formatMoney(result.rehab)}
+            </p>
+          )}
+        </div>
+      )}
+    </>
   );
 }
 
@@ -111,6 +131,7 @@ const bases: { value: LoanBasis; label: string }[] = [
   { value: "arv", label: "Percent of after repair value" },
   { value: "purchasePrice", label: "Percent of purchase price" },
   { value: "amount", label: "A set dollar amount" },
+  { value: "approved", label: "What the lender approved" },
   { value: "none", label: "No loan, all cash" },
 ];
 const percentOf = {
@@ -141,8 +162,8 @@ function LoanAmount({ deal, numbers: { result } }: Props) {
 
 export function LoanCard({ deal, numbers }: Props) {
   const { loanBasis } = deal;
+  const extensionApplies = deal.loanLength !== null && positive(deal.months) > positive(deal.loanLength) && positive(deal.extensionFeePct) > 0;
   const extraPercent = percentOf[extraLoanBasis(loanBasis)];
-  // It only changes the numbers when interest is charged on money drawn, so that is when it is in plain sight.
   const rehabMonths = <DealNumber name="rehabMonths" label="How long the rehab takes" term="rehabMonths" unit="months" />;
   return (
     <Card title="Loan terms" icon={CreditCard}>
@@ -152,7 +173,7 @@ export function LoanCard({ deal, numbers }: Props) {
           label="Loan is based on"
           term="loanBasis"
           options={bases}
-          wide={loanBasis === "purchaseAndRehab" || loanBasis === "none"}
+          wide={loanBasis === "purchaseAndRehab" || loanBasis === "none" || loanBasis === "approved"}
         />
         {loanBasis !== "none" && (
           <>
@@ -163,10 +184,17 @@ export function LoanCard({ deal, numbers }: Props) {
               </>
             ) : loanBasis === "amount" ? (
               <DealNumber name="loanAmount" label="Loan amount" kind="money" />
+            ) : loanBasis === "approved" ? (
+              <>
+                <DealNumber name="approvedPurchaseLoan" label="Lender approved, for the house" kind="money" />
+                <DealNumber name="approvedRehabLoan" label="Lender approved, for the rehab" kind="money" />
+              </>
             ) : (
-              <DealNumber name="loanPct" label={percentOf[loanBasis]} kind="percent" />
+              <DealNumber name="loanPct" label={percentOf[loanBasis as keyof typeof percentOf] ?? "Percent"} kind="percent" />
             )}
-            <DealNumber name="maxPctOfArv" label="Max loan, percent of ARV" term="arvLimit" kind="percent" />
+            {loanBasis !== "approved" && (
+              <DealNumber name="maxPctOfArv" label="Max loan, percent of ARV" term="arvLimit" kind="percent" />
+            )}
             <DealNumber name="pointsPct" label="Points" term="points" kind="percent" />
             <DealNumber name="annualRate" label="Interest rate, per year" term="interestRate" kind="percent" />
             <DealSelect
@@ -181,6 +209,15 @@ export function LoanCard({ deal, numbers }: Props) {
             {deal.interestOn === "drawn" && rehabMonths}
             <DealNumber name="draws" label="Number of rehab draws" term="draws" />
             <DealNumber name="feePerDraw" label="Fee for each draw" term="drawFee" kind="money" />
+            <DealNumber name="loanLength" label="Loan length" unit="months" />
+            <DealNumber name="extensionFeePct" label="Extension fee, percent of the loan" kind="percent" />
+            {extensionApplies && (
+              <p className="help span-all">
+                You plan to hold this {numbers.result.months} months and the loan is due at {deal.loanLength} months.
+                This adds one extension fee of {formatMoney(numbers.result.extensionFee)}.
+                Ask your lender what theirs costs.
+              </p>
+            )}
           </>
         )}
       </div>
@@ -250,7 +287,7 @@ export function SellingCard() {
         <DealNumber name="agentPct" label="Agent fees" term="agentFees" kind="percent" />
         <DealNumber name="concessionPct" label="Concessions" term="concessions" kind="percent" />
         <DealNumber name="transferPct" label="Transfer fees" term="transfer" kind="percent" />
-        <DealNumber name="staging" label="Staging" term="staging" kind="money" />
+        <DealNumber name="staging" label="Staging" term="staging" kind="money" help="Usually $3,000 to $4,000" />
         <DealNumber name="marketing" label="Marketing" kind="money" />
         <DealNumber name="warranty" label="Home warranty" term="warranty" kind="money" />
         <DealNumber name="sellingEscrow" label="Escrow or attorney" kind="money" />

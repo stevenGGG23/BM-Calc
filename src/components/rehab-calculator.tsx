@@ -9,6 +9,7 @@ import { rehabItemTables, rehabTable } from "@/lib/tables";
 import { Calculator } from "./calculator";
 import { CalculatorLink } from "./calculator-link";
 import { DealNumber, NumberField } from "./fields";
+import { RehabSqftGuess } from "./rehab-sqft";
 import { AnswerCard, ResultTable, Tiles } from "./results";
 
 const icons: Record<RehabCategory["id"], LucideIcon> = {
@@ -81,6 +82,7 @@ export function RehabCalculator() {
           {rehabItemTables(numbers).map((table) => (
             <ResultTable key={table.title} table={table} icon={ClipboardList} />
           ))}
+          <RehabSqftGuess />
         </>
       }
     >

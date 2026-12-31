@@ -14,7 +14,8 @@ export type LoanSize =
   | { basis: "purchasePlusRehab"; pct: number }
   | { basis: "arv"; pct: number }
   | { basis: "purchasePrice"; pct: number }
-  | { basis: "amount"; amount: number };
+  | { basis: "amount"; amount: number }
+  | { basis: "approved"; approvedPurchase: number; approvedRehab: number };
 
 export interface LoanInput {
   size: LoanSize;
@@ -39,6 +40,10 @@ export interface FlipInput {
   /** How long the repairs take. Used for draws and for the month by month cash. */
   rehabMonths: number;
   loans: LoanInput[];
+  /** Loan length in months. Null = no enforcement. */
+  loanLength: number | null;
+  /** Extension fee as percent of the total loan when months > loanLength. */
+  extensionFeePct: number;
 
   taxesPerYear: number;
   insurancePerYear: number;
@@ -92,6 +97,7 @@ export interface FlipResult {
   interest: number;
   drawFees: number;
   otherLoanCosts: number;
+  extensionFee: number;
   /** Points, interest, draw fees and other lender costs together. */
   loanCosts: number;
 
@@ -136,6 +142,8 @@ export const emptyFlip: FlipInput = {
   months: 0,
   rehabMonths: 0,
   loans: [],
+  loanLength: null,
+  extensionFeePct: 0,
   taxesPerYear: 0,
   insurancePerYear: 0,
   hoaPerMonth: 0,
@@ -175,6 +183,11 @@ function requestedLoan(size: LoanSize, price: number, rehab: number, arv: number
       const purchaseLoan = Math.min(total, price);
       return { purchaseLoan, rehabLoan: total - purchaseLoan };
     }
+    case "approved":
+      return {
+        purchaseLoan: Math.min(positive(size.approvedPurchase), price),
+        rehabLoan: Math.min(positive(size.approvedRehab), rehab),
+      };
   }
 }
 
@@ -197,7 +210,7 @@ export function sizeLoans(input: FlipInput): (AgreedLoan & Pick<LoanResult, "lim
     );
     let limitedBy: LoanResult["limitedBy"] = null;
 
-    if (terms.maxPctOfArv !== null && terms.maxPctOfArv !== undefined) {
+    if (terms.maxPctOfArv !== null && terms.maxPctOfArv !== undefined && terms.size.basis !== "approved") {
       const maxLoan = arv * positive(terms.maxPctOfArv);
       if (purchaseLoan + rehabLoan > maxLoan) {
         // Fill purchase first up to its uncapped limit; rehab gets what remains under the cap.
@@ -277,7 +290,11 @@ export function calcFlip(input: FlipInput, agreed?: AgreedLoan[]): FlipResult {
   const interest = sum(loans.map((l) => l.interest));
   const drawFees = sum(loans.map((l) => l.drawFees));
   const otherLoanCosts = sum(loans.map((l) => l.otherCosts));
-  const loanCosts = points + interest + drawFees + otherLoanCosts;
+  const extensionFee =
+    input.loanLength !== null && months > input.loanLength
+      ? loan * positive(input.extensionFeePct)
+      : 0;
+  const loanCosts = points + interest + drawFees + otherLoanCosts + extensionFee;
 
   const holdingPerMonth =
     positive(input.taxesPerYear) / 12 +
@@ -305,7 +322,7 @@ export function calcFlip(input: FlipInput, agreed?: AgreedLoan[]): FlipResult {
   const downPayment = purchasePrice - purchaseLoan;
   const rehabNotCovered = rehab - rehabLoan;
   const cashAtClosing = downPayment + points + otherLoanCosts + buying;
-  const cashDuringJob = rehabNotCovered + interest + drawFees + holding + preSale;
+  const cashDuringJob = rehabNotCovered + interest + drawFees + holding + preSale + extensionFee;
 
   const firstDraws = input.loans.map((terms, i) => {
     const draws = Math.floor(positive(terms.draws));
@@ -327,6 +344,7 @@ export function calcFlip(input: FlipInput, agreed?: AgreedLoan[]): FlipResult {
     interest,
     drawFees,
     otherLoanCosts,
+    extensionFee,
     loanCosts,
     holdingPerMonth,
     holding,

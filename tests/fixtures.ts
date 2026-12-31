@@ -5,6 +5,8 @@ import { newDeal } from "@/lib/saved-deal";
 /** The sample house in the partners' spreadsheet, the way it is typed into the site. Same house as Test A. */
 export const spreadsheetHouse: Deal = {
   ...newDeal(),
+  addCushion: null,
+  loanLength: null,
   defaults: [],
   arv: 675_000,
   purchasePrice: 330_000,

@@ -8,6 +8,7 @@ import type { Deal } from "@/lib/deal";
 export const startingRates = {
   months: 6,
   cushionPct: 0.1,
+  addCushion: 1,
   loanBasis: "purchaseAndRehab",
   purchaseLoanPct: 0.9,
   rehabLoanPct: 1,
@@ -17,6 +18,8 @@ export const startingRates = {
   annualRate: 0.13,
   draws: 3,
   feePerDraw: 200,
+  loanLength: 6,
+  extensionFeePct: 0.01,
   // Lender and closing costs. Both of the partners' own calculators charge 2 percent of the loan.
   titlePct: 0.02,
   titleBase: "loanAmount",
