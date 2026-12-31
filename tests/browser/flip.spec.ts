@@ -26,8 +26,9 @@ test("a whole flip: type it in, switch calculators, refresh, reopen, download", 
   const rest: [string, string][] = [
     ["Percent of price plus rehab", "90"], ["Max loan, percent of ARV", ""], ["Points", "1.5"], ["Interest rate, per year", "13 %"],
     ["Number of rehab draws", ""], ["Fee for each draw", ""], ["Property taxes, yearly", "15,000"], ["Insurance, yearly", "1500"],
-    ["Gas, monthly", "100"], ["Water, monthly", "100"], ["Title, set fee", "500"], ["Title, percent", "2.5"], ["Agent fees", "5"], ["Concessions", "0"],
+    ["Gas, monthly", "100"], ["Water, monthly", "100"], ["Title, set fee", "500"], ["Title and closing, percent", "2.5"], ["Agent fees", "5"], ["Concessions", "0"],
   ];
+  await field(page, "Percent is of the").selectOption({ label: "Price" });
   for (const [label, value] of rest) await field(page, label).fill(value);
   await expect(answer(page)).toHaveText("$44,170");
   await expect(page.getByRole("region", { name: "Results" })).toContainText("7.0% return, your target is 15%");
@@ -68,10 +69,10 @@ test("every input from the spreadsheet and the black calculator has a field", as
     "After repair value (ARV)", "As-is value", "Purchase price", "Rehab cost", "Months held", "Property taxes, yearly", "Insurance, yearly", "HOA, monthly",
     "Gas, monthly", "Water, monthly", "Electricity, monthly", "Other utilities, monthly", "Other costs, monthly",
     // Financing
-    "Loan is based on", "Percent of price", "Percent of rehab", "Max loan, percent of ARV", "Points", "Interest rate, per year", "Interest is charged on",
+    "Loan is based on", "Lender pays, percent of price", "Lender pays, percent of rehab", "Max loan, percent of ARV", "Points", "Interest rate, per year", "Interest is charged on",
     "Number of rehab draws", "Fee for each draw", "Second loan: points", "Second loan: interest rate", "Third loan: points", "Third loan: interest rate", "Other lender fees",
     // Buying and selling. Two of these are on both sides of the deal.
-    "Title, set fee", "Title, percent", "Other buying costs", "Agent fees", "Concessions", "Transfer fees", "Staging", "Marketing", "Home warranty", "Other selling costs",
+    "Title, set fee", "Title and closing, percent", "Other buying costs", "Agent fees", "Concessions", "Transfer fees", "Staging", "Marketing", "Home warranty", "Other selling costs",
   ]) await expect(field(page, label), label).toBeVisible();
   for (const label of ["Escrow or attorney", "Recording fees"]) await expect(field(page, label)).toHaveCount(2);
   await expect(field(page, "Loan is based on").locator("option")).toHaveText([

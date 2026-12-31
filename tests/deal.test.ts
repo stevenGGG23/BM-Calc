@@ -83,7 +83,7 @@ describe("tables", () => {
 describe("costs that are easy to forget", () => {
   const forgotten = (deal: Deal) => costChecks(deal, dealNumbers(deal)).map(({ text }) => text);
   it("lists the ones still at zero", () => {
-    expect(forgotten(newDeal())).toEqual(["Title costs", "Property taxes", "Insurance", "Utilities", "Staging"]);
+    expect(forgotten(newDeal())).toEqual(["Property taxes", "Insurance", "Utilities", "Staging"]);
     expect(forgotten(spreadsheetHouse)).toEqual(["Staging"]);
     expect(forgotten(exampleDeal())).toEqual([]);
   });

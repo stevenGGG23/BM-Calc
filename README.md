@@ -7,9 +7,9 @@ A private tool for students of a paid course. Four calculators for working out a
 | Flip calculator (`/`) | What is the profit, how much cash does it take, and what is the most to pay? |
 | Rehab estimator (`/rehab`) | What will the repairs cost, item by item? |
 | Cash to close (`/cash-to-close`) | How much money is needed on closing day, and how much after it? |
-| Out of pocket (`/out-of-pocket`) | How much of our own cash goes in before the loan covers it? |
+| Out of pocket (`/out-of-pocket`) | How much of our own cash goes in before the loan covers it? Same house and same math as the others. |
 
-The first three share one house, so nothing has to be typed twice. **Try an example** fills in a made-up house to show how it works.
+All four share one house, so nothing has to be typed twice. **Try an example** fills in a made-up house to show how it works.
 
 The main box on each page has a thin colored ring that compares the flip with the target:
 

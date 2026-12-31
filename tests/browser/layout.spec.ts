@@ -9,10 +9,9 @@ test.describe("at every size", () => {
     test(`${path} fits every screen, even with a long address and prices in the millions`, async ({ page }, { project }) => {
       test.skip(project.name === "android", "The laptop project covers the same browser engine.");
       const huge = "tests a huge deal";
-      const own = path === "/out-of-pocket";
-      await open(page, own ? path : "/");
-      await typeHugeDeal(page, path);
-      if (path !== "/" && !own) await open(page, path);
+      await open(page, "/");
+      await typeHugeDeal(page);
+      if (path !== "/") await open(page, path);
       for (const fill of ["", huge]) {
         if (!fill) await page.getByRole("button", { name: "Start over" }).click();
         else await page.getByRole("button", { name: "Undo" }).click();
